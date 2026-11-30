@@ -12,3 +12,7 @@ outputs/
 *.h5
 *.hdf5
 *.vdb
+
+# Local literature cache; bibliographic metadata and audit results are tracked.
+research/papers/
+research/extracted/

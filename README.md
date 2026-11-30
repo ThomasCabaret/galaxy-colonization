@@ -61,4 +61,6 @@ Chaque batch produit un replay et un rapport JSON avec configuration, matériel,
 
 Les hypothèses, équations et limites sont décrites dans [docs/MODEL.md](docs/MODEL.md). L'état du projet et les prochains travaux figurent dans [PROJECT_STATE.md](PROJECT_STATE.md).
 
+La [critique du modèle](docs/MODEL_REVIEW.md) documente les biais numériques et les hypothèses prioritaires à revoir. La [bibliothèque de recherche](research/README.md) conserve les références, les hashes des articles téléchargés localement et les diagnostics reproductibles. Le cache PDF est exclu de Git.
+
 **Le prototype permet d'explorer des mécanismes conditionnels. Une portion vide aujourd'hui ne signifie pas qu'elle n'a jamais été visitée. La calibration entre étoiles individuelles et voxels reste à faire avant toute conclusion quantitative sur le paradoxe de Fermi.**

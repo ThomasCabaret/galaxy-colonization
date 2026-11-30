@@ -1,0 +1,135 @@
+[
+  {
+    "id": "mcmillan-2017",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/1608.00971",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/1608.00971v3",
+    "local_path": "research/papers/mcmillan-2017.pdf",
+    "bytes": 611252,
+    "sha256": "e693abb0cfd9b6cf5f4e4780928fcd24ab16300db3eeba51dfe49904388ff099",
+    "pages": 19
+  },
+  {
+    "id": "carroll-nellenback-2019",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/1902.04450",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/1902.04450v2",
+    "local_path": "research/papers/carroll-nellenback-2019.pdf",
+    "bytes": 8449296,
+    "sha256": "c5c9a10b1357f31139170af8112bbd8d4f5a20e5fb534b0dcccee7706423cf51",
+    "pages": 16
+  },
+  {
+    "id": "wright-2021",
+    "as_of": "2026-11-30",
+    "reference_url": "https://doi.org/10.3847/2515-5172/ac0910",
+    "status": "reference_only",
+    "errors": [
+      {
+        "url": "https://iopscience.iop.org/article/10.3847/2515-5172/ac0910/pdf",
+        "error": "curl: (22) The requested URL returned error: 404"
+      }
+    ]
+  },
+  {
+    "id": "haqq-misra-fauchez-2022",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/2210.10656",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/2210.10656v1",
+    "local_path": "research/papers/haqq-misra-fauchez-2022.pdf",
+    "bytes": 150354,
+    "sha256": "7bd451b50f796e4a67d379be3103a4646fb4786ae1e5562c83400d636bea765f",
+    "pages": 6
+  },
+  {
+    "id": "landis-1993",
+    "as_of": "2026-11-30",
+    "reference_url": "https://ntrs.nasa.gov/citations/19940022867",
+    "status": "downloaded",
+    "download_url": "https://ntrs.nasa.gov/api/citations/19940022867/downloads/19940022867.pdf",
+    "local_path": "research/papers/landis-1993.pdf",
+    "bytes": 428226,
+    "sha256": "8c0e93e309f51239bb1c354d531a95b537233d9177d2991592ed034840fde03d",
+    "pages": 6
+  },
+  {
+    "id": "haqq-misra-baum-2009",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/0906.0568",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/0906.0568",
+    "local_path": "research/papers/haqq-misra-baum-2009.pdf",
+    "bytes": 168834,
+    "sha256": "4fa4694bc774f6163abeaf0c546c9f09ae0846737ad514da2609b90c6e0bc317",
+    "pages": 14
+  },
+  {
+    "id": "wright-2014",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/1408.1133",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/1408.1133",
+    "local_path": "research/papers/wright-2014.pdf",
+    "bytes": 354308,
+    "sha256": "74643a88a2f726b293c8f364adbe3759cb7fb0adc5b68ebdfd8a2a1411672463",
+    "pages": 18
+  },
+  {
+    "id": "reyle-2021",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/2104.14972",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/2104.14972v2",
+    "local_path": "research/papers/reyle-2021.pdf",
+    "bytes": 2926568,
+    "sha256": "53885b1132e799fd8e80dc4735058f6118a38ad92502cd137552d555a332dc6e",
+    "pages": 14
+  },
+  {
+    "id": "reyle-2023",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/2302.02810",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/2302.02810v2",
+    "local_path": "research/papers/reyle-2023.pdf",
+    "bytes": 488873,
+    "sha256": "7e065c024a2b8f54c1a435f74663cce44a8ef4a95d953dc913267ae3725d2050",
+    "pages": 5
+  },
+  {
+    "id": "roudenko-pierre-boyer-2026",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/2411.00061",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/2411.00061v1",
+    "local_path": "research/papers/roudenko-pierre-boyer-2026.pdf",
+    "bytes": 1472744,
+    "sha256": "9b101b5601068d66c8b302f14db49c685ad32ba01c2e16702a52e143af73c6cf",
+    "pages": 15
+  },
+  {
+    "id": "sandberg-drexler-ord-2018",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/1806.02404",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/1806.02404",
+    "local_path": "research/papers/sandberg-drexler-ord-2018.pdf",
+    "bytes": 255897,
+    "sha256": "2120dc81bd575921ff88cdd1a348bc31a9d1d5d945bd7261564e690cdf52af15",
+    "pages": 19
+  },
+  {
+    "id": "tsumura-2026",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/2610.20475",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/2610.20475",
+    "local_path": "research/papers/tsumura-2026.pdf",
+    "bytes": 1296312,
+    "sha256": "dfd8240a879a85355019535483762e600316657ac96b4e8376d44a4b0fc8677c",
+    "pages": 14
+  }
+]

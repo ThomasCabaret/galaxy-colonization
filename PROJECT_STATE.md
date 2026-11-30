@@ -47,3 +47,18 @@ Un biais de départs excessifs pour les parents dont la vie est plus courte qu'u
 - Nouvelles courbes terrestres : encadrement de la distance au système occupé le plus proche ; densité et comptage attendu dans 100 a.l. de diamètre, avec limites de résolution explicites.
 - Nouveaux replays enregistrant les métriques terrestres ; lecture des anciens préservée sans fabriquer de métriques manquantes. Démo actualisée : `outputs/demo-earth.replay.npz`.
 - 17 tests passent, dont géométrie solaire CPU/GPU, intégration du voisinage, zoom, palette OpenGL, mode agrandi et compatibilité d'affichage des anciens replays. Les trajectoires et fractions globales de la démo restent identiques à la version précédente.
+
+## Audit scientifique du 30 novembre 2026
+
+Les améliorations d'interface et les métriques terrestres ont été committées et poussées au commit `170f739`. La revue suivante conserve le moteur et les configurations de ce commit pour identifier leurs défauts avant de modifier les lois.
+
+Voir [docs/MODEL_REVIEW.md](docs/MODEL_REVIEW.md), [research/audit-results.json](research/audit-results.json) et [research/references.json](research/references.json). Les PDF accessibles sont conservés localement dans `research/papers/`, exclu de Git : 11 téléchargements, environ 16,6 Mo ; une référence d'éditeur conservée sans PDF.
+
+Priorités nouvelles, appuyées par des diagnostics reproductibles :
+
+1. Le budget de reproduction homogène dépend de la taille du voxel ; sa limite moyenne peut changer de signe avec la résolution.
+2. La réaction locale présente un fort biais de pas de temps dans un cas de référence ; le contrôle de déplacement actuel est insuffisant.
+3. La limite de dispersion nulle bloque artificiellement des systèmes pourtant connectés.
+4. Dans la démo, 24,61 % de la capacité est interdite par `Q=0`, soit 90,99 % de la fraction jamais visitée. Le seuil de stock fixé à 5 % règle fortement le niveau d'occupation restant.
+
+La prochaine étape recommandée est donc de calibrer le socle et de séparer les hypothèses de ressources, avant d'ajouter d'autres effets ou de traiter ces pourcentages comme des contraintes sur le paradoxe de Fermi. Aucun correctif physique ou changement de valeur par défaut n'a été introduit pendant l'audit.

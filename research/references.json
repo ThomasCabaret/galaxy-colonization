@@ -1,0 +1,134 @@
+{
+  "review_date": "2026-11-30",
+  "scope": "Targeted model critique, not an exhaustive systematic literature review. Published examples are not empirical measurements of extraterrestrial technology or lifetimes.",
+  "references": [
+    {
+      "id": "mcmillan-2017",
+      "title": "The mass distribution and gravitational potential of the Milky Way",
+      "authors": "Paul J. McMillan",
+      "year": 2017,
+      "status": "MNRAS 465, 76; accepted in 2016, published 2017",
+      "doi": "10.1093/mnras/stw2759",
+      "url": "https://arxiv.org/abs/1608.00971",
+      "pdf_urls": ["https://arxiv.org/pdf/1608.00971v3"],
+      "relevance": "Observed mass profiles and Galactic rotation; not a calibration of settleable fractions or resources."
+    },
+    {
+      "id": "carroll-nellenback-2019",
+      "title": "The Fermi Paradox and the Aurora Effect: Exo-civilization Settlement, Expansion, and Steady States",
+      "authors": "Jonathan Carroll-Nellenback, Adam Frank, Jason Wright, Caleb Scharf",
+      "year": 2019,
+      "status": "Astronomical Journal 158, 117; arXiv revision 2020",
+      "doi": "10.3847/1538-3881/ab31a3",
+      "url": "https://arxiv.org/abs/1902.04450",
+      "pdf_urls": ["https://arxiv.org/pdf/1902.04450v2"],
+      "relevance": "Finite range, stellar motions, partial occupation, resettlement and evidence horizons. Figures 6-7 and sections V-VII supply benchmark assumptions, not measured civilizational priors."
+    },
+    {
+      "id": "wright-2021",
+      "title": "The Dynamics of the Transition from Kardashev Type II to Type III Galaxies Favor Technosignature Searches in the Central Regions of Galaxies",
+      "authors": "Jason T. Wright, Jonathan Carroll-Nellenback, Adam Frank, Caleb Scharf",
+      "year": 2021,
+      "status": "Research Notes of the AAS 5, 141",
+      "doi": "10.3847/2515-5172/ac0910",
+      "url": "https://doi.org/10.3847/2515-5172/ac0910",
+      "pdf_urls": ["https://iopscience.iop.org/article/10.3847/2515-5172/ac0910/pdf"],
+      "relevance": "Milky Way-like settlement with rotation and peculiar motions. Keep the DOI if the publisher blocks automated PDF access; do not infer exact numerical settings without reading the note."
+    },
+    {
+      "id": "haqq-misra-fauchez-2022",
+      "title": "Galactic settlement of low-mass stars as a resolution to the Fermi paradox",
+      "authors": "Jacob Haqq-Misra, Thomas J. Fauchez",
+      "year": 2022,
+      "status": "Astronomical Journal 164, 247",
+      "doi": "10.3847/1538-3881/ac9afd",
+      "url": "https://arxiv.org/abs/2210.10656",
+      "pdf_urls": ["https://arxiv.org/pdf/2210.10656v1"],
+      "relevance": "Target selection by stellar type and encounter-assisted expansion. Tables 1-2 are scenario calculations, not observed settleability."
+    },
+    {
+      "id": "landis-1993",
+      "title": "The Fermi paradox: An approach based on percolation theory",
+      "authors": "Geoffrey A. Landis",
+      "year": 1993,
+      "status": "NASA NTRS report 19940022867, December 1993; related JBIS article appeared in 1998",
+      "url": "https://ntrs.nasa.gov/citations/19940022867",
+      "pdf_urls": ["https://ntrs.nasa.gov/api/citations/19940022867/downloads/19940022867.pdf"],
+      "relevance": "Colonizing/non-colonizing sites and finite reach; lattice percolation thresholds are not universal stellar-graph thresholds."
+    },
+    {
+      "id": "haqq-misra-baum-2009",
+      "title": "The Sustainability Solution to the Fermi Paradox",
+      "authors": "Jacob D. Haqq-Misra, Seth D. Baum",
+      "year": 2009,
+      "status": "Journal of the British Interplanetary Society 62, 47-51",
+      "url": "https://arxiv.org/abs/0906.0568",
+      "pdf_urls": ["https://arxiv.org/pdf/0906.0568", "https://sethbaum.com/ac/2009_FermiParadox.pdf"],
+      "relevance": "A sustainability hypothesis to test, not an empirical exhaustion timescale or proof that settlement must stop."
+    },
+    {
+      "id": "wright-2014",
+      "title": "The G-hat Infrared Search for Extraterrestrial Civilizations with Large Energy Supplies. I. Background and Justification",
+      "authors": "J. T. Wright and collaborators",
+      "year": 2014,
+      "status": "Astrophysical Journal 792, 26",
+      "doi": "10.1088/0004-637X/792/1/26",
+      "url": "https://arxiv.org/abs/1408.1133",
+      "pdf_urls": ["https://arxiv.org/pdf/1408.1133"],
+      "relevance": "Counterargument: sustainable mature settlements can still launch rarely and spread; occupation is not identical to an observable technosignature. Section III.2.2."
+    },
+    {
+      "id": "reyle-2021",
+      "title": "The 10 parsec sample in the Gaia era",
+      "authors": "C. Reyle, K. Jardine, P. Fouque, J. A. Caballero, R. L. Smart, A. Sozzetti",
+      "year": 2021,
+      "status": "Astronomy and Astrophysics 650, A201",
+      "doi": "10.1051/0004-6361/202140985",
+      "url": "https://arxiv.org/abs/2104.14972",
+      "pdf_urls": ["https://arxiv.org/pdf/2104.14972v2"],
+      "relevance": "339 systems in the 2021 census within 10 pc, about 0.081 systems/pc3; distinguish systems, stars, substellar objects and exoplanets. See the 2023 update before fixing a data version."
+    },
+    {
+      "id": "reyle-2023",
+      "title": "The 10 parsec sample in the Gaia era: first update",
+      "authors": "C. Reyle, K. Jardine, P. Fouque, J. A. Caballero, R. L. Smart, A. Sozzetti",
+      "year": 2023,
+      "status": "Astronomy and Astrophysics; arXiv v2, 28 February 2023",
+      "url": "https://arxiv.org/abs/2302.02810",
+      "pdf_urls": ["https://arxiv.org/pdf/2302.02810v2"],
+      "relevance": "Versioned update to the local census; primary source for future system-density calibration, not a galaxy-wide completeness claim."
+    },
+    {
+      "id": "roudenko-pierre-boyer-2026",
+      "title": "Exploring Fermi's Paradox using an Intragalactic Colonization Model",
+      "authors": "Gregory Roudenko, Yurrian Pierre-Boyer",
+      "year": 2026,
+      "status": "Acta Astronautica 240, 138-146; preprint October 2024",
+      "doi": "10.1016/j.actaastro.2025.10.078",
+      "url": "https://arxiv.org/abs/2411.00061",
+      "pdf_urls": ["https://arxiv.org/pdf/2411.00061v1"],
+      "relevance": "A population/environment/technology alternative. Its illustrative dimensionless parameters cannot calibrate resource times in Myr in our model."
+    },
+    {
+      "id": "sandberg-drexler-ord-2018",
+      "title": "Dissolving the Fermi Paradox",
+      "authors": "Anders Sandberg, Eric Drexler, Toby Ord",
+      "year": 2018,
+      "status": "arXiv preprint; use its uncertainty argument separately from accepting all its priors or conclusions",
+      "url": "https://arxiv.org/abs/1806.02404",
+      "pdf_urls": ["https://arxiv.org/pdf/1806.02404"],
+      "relevance": "Uncertainty over poorly constrained factors and the limitations of point estimates; motivates sensitivity analysis, not a preferred ETI probability."
+    },
+    {
+      "id": "tsumura-2026",
+      "title": "The contact frontier in Galactic civilization networks: radial structure and the Galactic habitable zone",
+      "authors": "Kohji Tsumura",
+      "year": 2026,
+      "status": "MNRAS, DOI stag2021; arXiv October 2026",
+      "doi": "10.1093/mnras/stag2021",
+      "url": "https://arxiv.org/abs/2610.20475",
+      "pdf_urls": ["https://arxiv.org/pdf/2610.20475"],
+      "relevance": "A recent communication-network model. Its light-horizon links and 2D contact thresholds must not be copied into a material-settlement transport model."
+    }
+  ]
+}

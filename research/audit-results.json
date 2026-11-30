@@ -1,0 +1,217 @@
+{
+  "review_date": "2026-11-30",
+  "baseline_commit": "170f739fb75086f1edd4f8f4c1e935f934418cce",
+  "model_version": "mesoscopic-relay-0.1",
+  "production_files_sha256": {
+    "galaxyspread/config.py": "fd19268012ead29667fbda1e953cf5d00194679e7a1641017a39795563853bc7",
+    "galaxyspread/kernels.py": "4970037c3d771606abeb41468659989bc9afcd6874b77323c62f3eaca56c3dd7",
+    "galaxyspread/engine.py": "00920baca84915319a3b890c64dacc757cfaf52f186162a6f27e202b22b5d524"
+  },
+  "analytical": {
+    "space_threshold": {
+      "kind": "analytical homogeneous mature infinite-lattice linearization",
+      "formula": "beta = ln(2)/T + 1/T_cross; T_cross = h*T/ell; growth iff beta > delta",
+      "rows": [
+        {
+          "cell_pc": 50,
+          "cycle_myr": 0.1,
+          "crossing_myr": 1.0,
+          "total_birth_rate_per_myr": 7.931471805599452,
+          "death_rate_per_myr": 7.5,
+          "low_density_reproduction_ratio": 1.0575295740799269,
+          "mean_field_outcome": "growth"
+        },
+        {
+          "cell_pc": 100,
+          "cycle_myr": 0.1,
+          "crossing_myr": 2.0,
+          "total_birth_rate_per_myr": 7.431471805599452,
+          "death_rate_per_myr": 7.5,
+          "low_density_reproduction_ratio": 0.9908629074132603,
+          "mean_field_outcome": "decline"
+        },
+        {
+          "cell_pc": 200,
+          "cycle_myr": 0.1,
+          "crossing_myr": 4.0,
+          "total_birth_rate_per_myr": 7.181471805599452,
+          "death_rate_per_myr": 7.5,
+          "low_density_reproduction_ratio": 0.957529574079927,
+          "mean_field_outcome": "decline"
+        }
+      ]
+    },
+    "static_mixture": {
+      "kind": "analytical evaluation of the sigma=0 production closure",
+      "expected_targets_in_range": 10.0,
+      "probability_any_target": 0.9999546000702375,
+      "base_cycle_myr": 0.012,
+      "production_cycle_myr": 45399929762.49686,
+      "issue": "A tiny isolated fraction is averaged into all cycle times. Connected systems are effectively blocked too."
+    },
+    "face_lattice": {
+      "kind": "geometric causal-envelope ratio, not measured wave velocity",
+      "axis_path_over_euclidean": 1.0,
+      "plane_diagonal_path_over_euclidean": 1.4142135623730951,
+      "space_diagonal_path_over_euclidean": 1.7320508075688772
+    }
+  },
+  "temporal_convergence": {
+    "kind": "direct CUDA, 512 independent homogeneous patches, K=100000; no transport/death/resources",
+    "initial_fraction": 0.01,
+    "cycle_myr": 0.011,
+    "horizon_myr": 0.1,
+    "rows": [
+      {
+        "dt_myr": 0.05,
+        "mean_occupied_fraction": 0.15619449317455292,
+        "std_across_three_seeds": 4.157866444593064e-05,
+        "exact_continuous_logistic_fraction": 0.8463451178984963,
+        "relative_error": -0.8154482257044394
+      },
+      {
+        "dt_myr": 0.025,
+        "mean_occupied_fraction": 0.3350939353307088,
+        "std_across_three_seeds": 0.0001506010117951144,
+        "exact_continuous_logistic_fraction": 0.8463451178984963,
+        "relative_error": -0.6040693940992317
+      },
+      {
+        "dt_myr": 0.0125,
+        "mean_occupied_fraction": 0.5596134662628174,
+        "std_across_three_seeds": 0.0003032957794665991,
+        "exact_continuous_logistic_fraction": 0.8463451178984963,
+        "relative_error": -0.33878809668996895
+      },
+      {
+        "dt_myr": 0.00625,
+        "mean_occupied_fraction": 0.7108087738355001,
+        "std_across_three_seeds": 0.00025169900557717834,
+        "exact_continuous_logistic_fraction": 0.8463451178984963,
+        "relative_error": -0.16014311561167568
+      },
+      {
+        "dt_myr": 0.003125,
+        "mean_occupied_fraction": 0.7832920352617899,
+        "std_across_three_seeds": 5.94726631127561e-05,
+        "exact_continuous_logistic_fraction": 0.8463451178984963,
+        "relative_error": -0.07450043877286058
+      },
+      {
+        "dt_myr": 0.0015625,
+        "mean_occupied_fraction": 0.8163345654805502,
+        "std_across_three_seeds": 0.0001760584128133283,
+        "exact_continuous_logistic_fraction": 0.8463451178984963,
+        "relative_error": -0.03545900104258103
+      },
+      {
+        "dt_myr": 0.00078125,
+        "mean_occupied_fraction": 0.8317564129829407,
+        "std_across_three_seeds": 0.00023987883921068246,
+        "exact_continuous_logistic_fraction": 0.8463451178984963,
+        "relative_error": -0.01723730025380177
+      },
+      {
+        "dt_myr": 0.000390625,
+        "mean_occupied_fraction": 0.8392014702161154,
+        "std_across_three_seeds": 0.00027157634631633297,
+        "exact_continuous_logistic_fraction": 0.8463451178984963,
+        "relative_error": -0.008440584734651604
+      }
+    ]
+  },
+  "resource_contrast": {
+    "kind": "direct production initialization, fixed seed and density",
+    "rows": [
+      {
+        "resource_contrast": 0,
+        "mean_quality_weighted_by_capacity": 1.0,
+        "permanently_zero_quality_capacity_fraction": 0.0,
+        "origin_quality": 1.0
+      },
+      {
+        "resource_contrast": 0.35,
+        "mean_quality_weighted_by_capacity": 0.6355760111575477,
+        "permanently_zero_quality_capacity_fraction": 0.0,
+        "origin_quality": 0.903252363204956
+      },
+      {
+        "resource_contrast": 0.7,
+        "mean_quality_weighted_by_capacity": 0.32331945378398386,
+        "permanently_zero_quality_capacity_fraction": 0.24607059196176037,
+        "origin_quality": 0.8065047264099121
+      },
+      {
+        "resource_contrast": 1,
+        "mean_quality_weighted_by_capacity": 0.19726198860723282,
+        "permanently_zero_quality_capacity_fraction": 0.5247310584653472,
+        "origin_quality": 0.723578155040741
+      }
+    ]
+  },
+  "static_limit": {
+    "kind": "direct production initialization near the Sun; only sigma changes",
+    "rows": [
+      {
+        "stellar_dispersion_kms": 0.0,
+        "expected_targets_in_range": 8.531138473509492,
+        "cycle_myr": 197230329856.0,
+        "crossing_myr": 17525643411456.0
+      },
+      {
+        "stellar_dispersion_kms": 30.0,
+        "expected_targets_in_range": 8.531138473509492,
+        "cycle_myr": 0.012477442622184753,
+        "crossing_myr": 1.1087300777435303
+      }
+    ]
+  },
+  "resource_cutoff": {
+    "kind": "code-derived homogeneous mean-map fixed point; no heterogeneous Milky Way prediction",
+    "origin_quality": 0.8065047264099121,
+    "cycle_myr": 0.012165368534624577,
+    "crossing_myr": 1.3619097471237183,
+    "depletion_myr": 2,
+    "recovery_myr": 100,
+    "lifetime_myr": 10,
+    "dt_myr": 0.05,
+    "rows": [
+      {
+        "stock_cutoff": 0.01,
+        "homogeneous_occupied_fraction": 0.8370605155067457
+      },
+      {
+        "stock_cutoff": 0.05,
+        "homogeneous_occupied_fraction": 0.35670272266829717
+      },
+      {
+        "stock_cutoff": 0.1,
+        "homogeneous_occupied_fraction": 0.17579419558852216
+      },
+      {
+        "stock_cutoff": 0.2,
+        "homogeneous_occupied_fraction": 0.0792610988898059
+      }
+    ]
+  },
+  "demo_resource_balance": {
+    "kind": "stationary resource-balance diagnostic using the locally available recorded demo",
+    "time_myr": 300.0,
+    "origin_stock": 0.05322585254907608,
+    "recorded_origin_occupied_fraction": 0.35722943722943723,
+    "resource_balance_fraction": 0.3566473846105996
+  },
+  "demo_forbidden_regions": {
+    "kind": "exact structural exclusion plus recorded expected visit counts; matching density/resource-field configuration",
+    "forbidden_capacity_fraction": 0.24607059196176037,
+    "never_visited_fraction": 0.27045017227442925,
+    "forbidden_share_of_never_visited": 0.9098555563576028,
+    "maximum_visitable_capacity_fraction": 0.7539294080382396
+  },
+  "local_density_order_check": {
+    "kind": "axisymmetric disk-only mid-plane calculation, no arms or voxel averaging",
+    "model_systems_pc3": 0.07865100888434425,
+    "reyle_2021_systems_pc3": 0.08093028856222878,
+    "note": "2021 sample definition includes substellar systems; use a versioned population selection for final calibration."
+  }
+}
