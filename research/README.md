@@ -1,5 +1,7 @@
 # Littérature et critique du modèle
 
+La première [campagne de comparaison publiée](../docs/LITERATURE_BENCHMARKS.md) comprend 54 calculs homogènes avec le moteur CUDA : [JSON](literature-benchmark-2019.json), [CSV](literature-benchmark-2019.csv), [figure](figures/literature-equilibria-2019.png). Elle reproduit une loi d'équilibre au taux apparié et mesure l'écart de la règle native. Elle ne reproduit pas les simulations d'étoiles mobiles ou de probabilités de visite terrestre.
+
 La refonte 0.2 est décrite dans [docs/NUMERICS.md](../docs/NUMERICS.md). Ses références mathématiques complémentaires sont dans [numerical-references.json](numerical-references.json) ; ses résultats et échecs de convergence dans [numerics-0.2.json](numerics-0.2.json). Les références ci-dessous concernent l'audit historique 0.1.
 
 La bibliothèque comprend maintenant **18 références et 15 PDF locaux, environ 20,1 Mo**. Leng et al., Vergni et al., Méndez et al. et Hivert complètent les téléchargements de l'audit initial. Les autres références restent retrouvables par leurs liens et DOI ; les erreurs de récupération sont conservées dans le manifeste.

@@ -2,6 +2,14 @@
 
 Date : 30 novembre 2026. Version actuelle : **0.2.0**, moteur `mean-field-renewal-0.2`.
 
+## Comparaison quantitative à la littérature
+
+Une première campagne de **54 calculs CUDA**, sans changement du moteur de production, est documentée dans [docs/LITERATURE_BENCHMARKS.md](docs/LITERATURE_BENCHMARKS.md). Le solveur retrouve la loi d'équilibre homogène publiée au taux effectif apparié ; erreur maximale 0,0056 point de pourcentage sur les variantes de réglages sélectionnées. Avec la règle native, le cas f=0,03 et durée de vie 1 Ma donne 98,22 %, contre 65,47 % pour la formule homogène du papier. Cela identifie une différence de fermeture, pas une réfutation des simulations publiées.
+
+Le moteur est donc quantitatif pour ces équilibres et les fronts localement résolus. Il ne reproduit pas encore les simulations d'étoiles mobiles, leurs amas persistants ou les probabilités de visite terrestre. Les états et règles manquants ne se récupèrent pas en neutralisant des paramètres. Les comparaisons homogènes ne valident pas les cartes galactiques sous-résolues.
+
+Les nouveaux outils, rapports JSON/CSV et figure sont versionnés ; les **44 tests passent**. `scripts/benchmark_literature.py` distingue explicitement les taux natifs et les taux imposés depuis l'article ; `scripts/plot_literature.py` trace ces données avec Matplotlib.
+
 ## Résultat de la refonte
 
 Le biais de seuil homogène et les comportements artificiels identifiés dans l'audit sont corrigés. Un solveur de référence physiquement défini est disponible, testé en temps et en espace, avec un laboratoire local résolu et un replay de démonstration.
@@ -25,7 +33,7 @@ Les fluctuations démographiques individuelles ne font plus partie du moteur de 
 
 ## Vérification
 
-**39 tests passent** au contrôle final. Ils couvrent les budgets, moments angulaires, profils exponentiels, bornes, causalité des premières arrivées, frontières, cartes de ressources, conditions initiales, fenêtres physiques, Terre, checkpoints/replays, convergence de vitesse et interface. Le paquet wheel 0.2 est construit localement.
+**44 tests passent** au contrôle final : 39 sur le socle numérique et l'interface, 5 sur les comparaisons publiées. Ils couvrent les budgets, moments angulaires, profils exponentiels, bornes, causalité des premières arrivées, frontières, cartes de ressources, conditions initiales, fenêtres physiques, Terre, checkpoints/replays, convergence de vitesse, correspondance des paramètres et équilibres de littérature. Le paquet wheel 0.2 est construit localement.
 
 Les mesures reproductibles dans [research/numerics-0.2.json](research/numerics-0.2.json) montrent :
 

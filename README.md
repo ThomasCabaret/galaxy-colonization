@@ -4,6 +4,8 @@ Un laboratoire local pour explorer la colonisation de la Voie lactée et les mé
 
 **Version 0.2 : refonte numérique.** Un seul budget de départs, une dispersion en unités physiques et un délai explicite remplacent les relais dépendant du voxel. Le moteur actuel calcule des densités moyennes déterministes. Les tests temporels et les fronts résolus convergent ; les fronts galactiques à 50–400 pc restent sous-résolus pour des sauts de quelques parsecs et sont signalés comme exploratoires. Les résultats, y compris les échecs, figurent dans [docs/NUMERICS.md](docs/NUMERICS.md). Les valeurs physiques ne sont pas encore recalibrées.
 
+**Comparaison publiée :** une campagne de 54 calculs retrouve les équilibres homogènes de Carroll-Nellenback et al. lorsque le taux effectif est apparié. Les mêmes entrées physiques avec notre règle native donnent parfois des résultats très différents. Cela ne reproduit pas encore leurs simulations d'étoiles, d'amas et de visites terrestres. Voir [le périmètre quantitatif et les résultats](docs/LITERATURE_BENCHMARKS.md).
+
 ## Lancer
 
 Double-cliquer sur **`start.bat`**, ou :
@@ -32,6 +34,8 @@ Les effectifs 0.2 sont des espérances de champ moyen : ce moteur ne fournit pas
 python -m galaxyspread batch --config examples/local-resolved.json --require-resolved --steps 20 --output outputs/local-resolved.replay.npz
 python -m galaxyspread gui --replay outputs/local-resolved.replay.npz
 python scripts/validate_numerics.py --benchmark
+python scripts/benchmark_literature.py
+python scripts/plot_literature.py
 python -m pytest -q
 python scripts/compare.py --config examples/local-resolved.json --steps 20 --seeds 2
 ```
@@ -59,6 +63,8 @@ Python 3.11/3.12, NumPy, Numba CUDA, PySide6, ModernGL ; GPU NVIDIA avec pilote/
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
+# Pour générer aussi les figures des comparaisons scientifiques :
+.\.venv\Scripts\python -m pip install -e ".[dev,research]"
 ```
 
 Les lanceurs préfèrent `.venv` si elle existe. Le calcul CUDA est dans un thread indépendant du rendu Qt/OpenGL.
