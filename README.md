@@ -1,0 +1,60 @@
+# GalaxySpread
+
+Un laboratoire local pour explorer la colonisation de la Voie lactée dans le contexte du paradoxe de Fermi : régions jamais visitées, occupation intermittente, extinction, recolonisation et épuisement de ressources.
+
+## Lancer
+
+Double-cliquer sur **`start.bat`**. **`demo.bat`** ouvre la démo enregistrée ; elle peut être recalculée si elle est absente.
+
+```powershell
+python -m galaxyspread gui
+python -m galaxyspread gui --replay outputs/demo.replay.npz
+```
+
+Choisir un scénario, ajuster ses paramètres, puis **Nouvelle simulation** et **Démarrer**. Les changements de paramètres créent une nouvelle expérience ; ils ne modifient pas silencieusement le passé. Glisser dans la vue pour tourner, utiliser la molette pour zoomer. Vues de dessus/tranche, coupe verticale, modes occupation/ressources/visites/densité, épaisseur physique ou grossissement visuel ×4.
+
+La grille fine contient **512 × 512 × 64 = 16 777 216 voxels** de **100 pc**, dans une boîte de 51,2 × 51,2 × 6,4 kpc. Les modes rapides conservent ce volume avec une résolution moindre. La galaxie ne remplit pas uniformément la boîte.
+
+**Vert** : occupation actuelle. **Ambre** : visites passées puis abandon. **Gris** : régions jamais visitées. Les couleurs utilisent une échelle non linéaire pour faire apparaître les petits fronts. Les pourcentages sont pondérés par le nombre de systèmes exploitables, et non par le volume vide entre les étoiles.
+
+## Installation
+
+Cette version utilise Python 3.11/3.12, NumPy, Numba CUDA, PySide6 et ModernGL. Elle nécessite un GPU NVIDIA avec pilote et toolkit CUDA compatibles, et OpenGL 3.3 pour l'affichage. Elle a été exécutée sur la RTX 4060 Laptop 8 Go de cette machine ; les bibliothèques et le toolkit y étaient déjà présents. Il n'y a pas encore de moteur CPU de secours.
+
+Sur une autre installation disposant déjà de CUDA :
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -e ".[dev]"
+```
+
+Les lanceurs utilisent `.venv` si elle existe. Aucun compte, serveur web, service externe ni catalogue stellaire volumineux n'est nécessaire à l'exécution.
+
+## Enregistrer et reprendre
+
+- **Replay** : enregistrement visuel réduit, transportable, avec les statistiques calculées sur toute la grille. Déplacer la barre temporelle pour explorer le passé. **Direct** retourne au calcul courant ; un replay ouvert depuis un fichier ne peut pas être transformé en état complet.
+- **Checkpoint** : état complet du moteur et graine/numéro de pas pour reprendre exactement, sur le même environnement de calcul. Mettre en pause et revenir au direct avant de l'enregistrer.
+- **Configuration JSON** : paramètres complets exportables, y compris ceux qui ne sont pas exposés dans le panneau. Voir `examples/`.
+- L'enregistrement visuel est limité à 96 volumes et s'espace progressivement pour conserver une histoire longue. Les détails d'un système individuel ne sont pas enregistrés ni simulés.
+
+## Exécution sans interface
+
+```powershell
+python -m galaxyspread batch --config examples/expansion.json --steps 3000 --output outputs/expansion.replay.npz
+python -m galaxyspread batch --demo
+python -m galaxyspread batch --steps 100 --output outputs/benchmark.replay.npz
+python -m pytest -q
+python scripts/compare.py --steps 6000 --seeds 2
+```
+
+Chaque batch produit un replay et un rapport JSON avec configuration, matériel, temps et statistiques. La démo est un scénario illustratif à **262 144 voxels**, avec 64 systèmes déjà implantés et une portée de 30 a.l. ; ces choix figurent dans son rapport. Ce n'est pas une prédiction ni le réglage par défaut de la grille fine.
+
+`scripts/compare.py` compare les quatre scénarios à résolution et durée identiques, avec plusieurs graines ; il produit un CSV et un manifeste JSON des configurations. Deux graines servent seulement à un contrôle initial, pas à estimer une probabilité fiable.
+
+## Organisation
+
+`config.py` : contrat de configuration ; `data/milky_way.json` : profils sourcés ; `kernels.py` : lois locales CUDA ; `engine.py` : moteur indépendant et enregistrements ; `viewer.py` / `volume.glsl` : rendu ; `ui.py` : commandes et affichage. Le calcul est dans un thread dédié ; le rendu peut utiliser le GPU graphique intégré pendant que CUDA utilise la RTX.
+
+Les hypothèses, équations et limites sont décrites dans [docs/MODEL.md](docs/MODEL.md). L'état du projet et les prochains travaux figurent dans [PROJECT_STATE.md](PROJECT_STATE.md).
+
+**Le prototype permet d'explorer des mécanismes conditionnels. Une portion vide aujourd'hui ne signifie pas qu'elle n'a jamais été visitée. La calibration entre étoiles individuelles et voxels reste à faire avant toute conclusion quantitative sur le paradoxe de Fermi.**

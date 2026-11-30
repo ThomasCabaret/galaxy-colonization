@@ -1,0 +1,23 @@
+{
+  "nx": 128,
+  "ny": 128,
+  "nz": 16,
+  "cell_pc": 400,
+  "seed": 42,
+  "speed_c": 0.01,
+  "range_ly": 30,
+  "maturation_yr": 10000.0,
+  "launch_interval_yr": 1000.0,
+  "lifetime_myr": 10.0,
+  "suitable_fraction": 0.1,
+  "system_mass_msun": 0.8,
+  "stellar_dispersion_kms": 30.0,
+  "depletion_myr": 2.0,
+  "recovery_myr": 100.0,
+  "resource_contrast": 0.7,
+  "spiral_contrast": 0.15,
+  "origin_radius_pc": 8200.0,
+  "origin_angle_deg": 180.0,
+  "initial_systems": 64,
+  "dt_myr": 0.05
+}

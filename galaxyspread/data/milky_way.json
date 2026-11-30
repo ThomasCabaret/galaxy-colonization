@@ -1,0 +1,9 @@
+{
+  "source": "McMillan 2017, MNRAS 465, 76, table 3 and section 2",
+  "url": "https://arxiv.org/abs/1608.00971",
+  "thin": {"surface_msun_pc2": 896.0, "scale_length_pc": 2500.0, "scale_height_pc": 300.0},
+  "thick": {"surface_msun_pc2": 183.0, "scale_length_pc": 3020.0, "scale_height_pc": 900.0},
+  "bulge": {"central_msun_pc3": 98.4, "r0_pc": 75.0, "cutoff_pc": 2100.0, "alpha": 1.8, "flattening": 0.5},
+  "sun_radius_pc": 8200.0,
+  "notes": "Axisymmetric stellar mass density only. Mean system mass, spiral perturbations and resources are separate scenario assumptions. Dark matter is not counted as colonizable material."
+}

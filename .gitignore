@@ -1,0 +1,14 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.egg-info/
+build/
+outputs/
+*.log
+
+# Volumes, replays and numerical checkpoints are regenerated locally.
+*.npz
+*.npy
+*.h5
+*.hdf5
+*.vdb
