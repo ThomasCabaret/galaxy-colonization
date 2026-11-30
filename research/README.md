@@ -1,5 +1,7 @@
 # Littérature et critique du modèle
 
+La 0.3 ajoute une [référence individuelle configurable](../docs/GENERAL_MODEL.md) et ses [campagnes discrètes](../docs/STELLAR_BENCHMARKS.md) : [JSON](stellar-benchmarks-0.3.json), [CSV](stellar-benchmarks-0.3.csv), [figure](figures/stellar-benchmarks-0.3.png). Les graphes statiques sont comparés à un algorithme indépendant ; les mondes mobiles sont confrontés à un protocole local sélectionné de 2019, avec limites de réplication explicites.
+
 La première [campagne de comparaison publiée](../docs/LITERATURE_BENCHMARKS.md) comprend 54 calculs homogènes avec le moteur CUDA : [JSON](literature-benchmark-2019.json), [CSV](literature-benchmark-2019.csv), [figure](figures/literature-equilibria-2019.png). Elle reproduit une loi d'équilibre au taux apparié et mesure l'écart de la règle native. Elle ne reproduit pas les simulations d'étoiles mobiles ou de probabilités de visite terrestre.
 
 La refonte 0.2 est décrite dans [docs/NUMERICS.md](../docs/NUMERICS.md). Ses références mathématiques complémentaires sont dans [numerical-references.json](numerical-references.json) ; ses résultats et échecs de convergence dans [numerics-0.2.json](numerics-0.2.json). Les références ci-dessous concernent l'audit historique 0.1.

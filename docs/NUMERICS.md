@@ -1,5 +1,7 @@
 # Vérification numérique 0.2
 
+Baseline historique du moteur moyen, identifiée par les hashes du rapport et le commit `937b361`. La 0.3 modifie le chargement des replays dans `engine.py`, sans modifier les équations ni les noyaux de ce solveur. Les tests de la référence individuelle sont documentés séparément dans [STELLAR_BENCHMARKS.md](STELLAR_BENCHMARKS.md).
+
 Les résultats complets et les cas qui échouent sont dans [research/numerics-0.2.json](../research/numerics-0.2.json). Le programme [scripts/validate_numerics.py](../scripts/validate_numerics.py) reproduit les essais sur CUDA, avec une référence CPU indépendante pour le temps. Il n'utilise pas des paramètres choisis pour représenter une civilisation réelle.
 
 ## Ce qui est corrigé

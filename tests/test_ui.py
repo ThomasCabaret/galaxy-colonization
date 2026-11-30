@@ -48,3 +48,28 @@ def test_focus_mode_preserves_canvas_and_legacy_replay_remains_readable(monkeypa
         assert window.chart.mode==2
     finally:
         window.close()
+
+
+def test_stellar_controls_switch_and_keep_advanced_configuration():
+    from galaxyspread.stellar.config import StellarConfig
+    from galaxyspread.stellar.engine import StellarEngine
+    app=QApplication.instance() or QApplication([])
+    c=replace(StellarConfig(),target_count=100,render_cells=8,type_labels=("G","K"),
+              type_fractions=(.5,.5),allowed_types=(1,),speed_convention="sigma_1d",seed=97,
+              suitable_fraction=.04336982200612153,launch_interval_yr=1234.56789123)
+    window=MainWindow(c)
+    try:
+        assert window.control_config()==c
+        window.display(StellarEngine(c).snapshot())
+        assert "historique" not in window.model_notice.text()
+        assert "Positions individuelles" in window.earth_summary.toolTip()
+        window.chart_choice.setCurrentIndex(3)
+        assert window.chart.mode==3 and "sans contact" in window.chart_caption.text()
+        mean=replace(Config(),nx=8,ny=8,nz=8,origin_radius_pc=0)
+        window.use_config(mean)
+        assert window.control_config()==mean
+        window.use_config(c)
+        assert window.control_config()==c
+        assert window.thread.isRunning()
+    finally:
+        window.close()

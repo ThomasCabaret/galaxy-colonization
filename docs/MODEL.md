@@ -1,5 +1,7 @@
 # Modèle 0.2 : renouvellement à retard et dispersion physique
 
+Ce document décrit la représentation moyenne, conservée dans la 0.3. Le nouveau moteur individuel et les familles configurables sont décrits dans [GENERAL_MODEL.md](GENERAL_MODEL.md) ; ils n'héritent pas automatiquement des conclusions de cette fermeture.
+
 Cette version remplace les relais de la 0.1. Elle apporte une équation indépendante du maillage, un solveur de référence vérifié et un laboratoire local résolu. **Elle ne valide pas encore les fronts galactiques sur des voxels de 50–400 pc.** Les échecs de convergence grossière sont conservés dans [NUMERICS.md](NUMERICS.md), pas masqués par un changement de portée.
 
 ## Grandeurs physiques et état

@@ -1,5 +1,7 @@
 # Ce qui est quantitatif aujourd'hui, et première comparaison publiée
 
+**Périmètre de ce document : représentation moyenne 0.2, baseline `147ad02`.** La 0.3 ajoute une référence individuelle et de nouvelles campagnes dans [STELLAR_BENCHMARKS.md](STELLAR_BENCHMARKS.md). Les réservations et histoires individuelles désormais disponibles dans ce second moteur n'ont pas été ajoutées rétroactivement aux expériences ci-dessous.
+
 **Le moteur actuel permet des tests quantitatifs sur certains problèmes bien définis. Il ne permet pas encore une réplication générale des simulations galactiques de la littérature.** La réussite des tests numériques de la 0.2 ne démontrait pas cette seconde capacité.
 
 ## Périmètre utilisable

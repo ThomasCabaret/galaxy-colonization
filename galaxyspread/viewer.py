@@ -222,7 +222,8 @@ class VolumeView(QWidget):
         event.accept()
 
 
-CHART_MODES=("Galaxie · occupation", "Terre · front de densité", "Terre · densité à 100 a.l.")
+CHART_MODES=("Domaine · occupation", "Terre · front de densité", "Terre · densité à 100 a.l.",
+             "Fermi · absence prolongée")
 
 
 class HistoryChart(QWidget):
@@ -248,6 +249,10 @@ class HistoryChart(QWidget):
             series=[("earth_nearest_max_ly","#ab8df8"),("earth_nearest_min_ly","#80b8ff")]
             maximum=max([m.get("earth_nearest_max_ly") or 0 for m in history]+[10])
             ticks=[0]+[10**n for n in range(7) if 10**n<=maximum]
+        elif self.mode==3:
+            series=[("fraction_uninhabited_for_horizon","#ff269e"),("fraction_no_contact_for_horizon","#80b8ff")]
+            maximum=1.0
+            ticks=[0,.5,1]
         else:
             series=[("earth_local_density_per_1000_ly3","#80b8ff")]
             maximum=max([m.get("earth_local_density_per_1000_ly3") or 0 for m in history]+[.001])*1.1
@@ -262,7 +267,7 @@ class HistoryChart(QWidget):
             p.setPen(QColor("#293341"))
             p.drawLine(QPointF(left,y),QPointF(left+width,y))
             p.setPen(QColor("#93a4b8"))
-            text=f"{value*100:g} %" if self.mode==0 else f"{value:.3g}"
+            text=f"{value*100:g} %" if self.mode in (0,3) else f"{value:.3g}"
             p.drawText(5,int(y)+4,text)
         any_data=False
         if self.mode==1:
@@ -306,7 +311,7 @@ class HistoryChart(QWidget):
             p.drawPath(path)
         if not any_data and self.mode:
             p.setPen(QColor("#a6b5c6"))
-            p.drawText(self.rect(),Qt.AlignCenter,"Aucune colonie / métrique absente de cet ancien replay")
+            p.drawText(self.rect(),Qt.AlignCenter,"Métrique indisponible sur cet intervalle ou pour ce modèle")
         p.setPen(QPen(QColor("#c0d0df"),1,Qt.DashLine))
         x=left+width*self.cursor_time/end
         p.drawLine(QPointF(x,top),QPointF(x,top+height))

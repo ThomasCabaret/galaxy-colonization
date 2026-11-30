@@ -1,6 +1,24 @@
 # GalaxySpread — état du projet
 
-Date : 30 novembre 2026. Version actuelle : **0.2.0**, moteur `mean-field-renewal-0.2`.
+Date : 30 novembre 2026. Version actuelle : **0.3.0**, moteurs `stellar-events-0.3` et `mean-field-renewal-0.2`.
+
+## Livraison 0.3 — familles configurables et références discrètes
+
+Un vrai moteur à événements sur systèmes individuels couvre désormais mouvement/interceptions, réservations, maturation, extinction et recolonisation, colonies sédentaires, catégories de destinations et coûts de ressources. Les profils mobile de type Carroll 2019, percolation statique et préférence K utilisent la même dynamique. La configuration typée commune, les commandes batch, l'interface Qt, les replays et la reprise de checkpoints acceptent les deux représentations.
+
+La grille individuelle est uniquement graphique. Changer sa résolution ou la cadence d'affichage conserve exactement les événements et les tirages à une date finale donnée. Les nouvelles rencontres restent détectées à un pas configurable, dont la convergence statistique reste à établir. La référence locale emploie des mondes homogènes synthétiques ; elle ne représente pas encore toute la distribution galactique.
+
+**38 simulations et 68 tests passent.** Les 27 références statiques retrouvent exactement un parcours de graphe indépendant. Au point mobile η=0,1, durée moyenne 0,125 Ma, le calcul à N=10 000 maintient 8,7635 % d'occupation moyenne sur le dernier Tc à détection 250 ans, contre zéro pour la fermeture homogène. Le raffinement 125 ans donne 9,5522 %. Le snapshot final contient des amas mesurables, 919 systèmes habités et 70,48 % de cibles inhabitées pendant tout le dernier million d'années. Accord qualitatif avec la recolonisation locale de la littérature, sans réplication chiffrée certifiée de ses panneaux.
+
+La calibration n'est **pas terminée** : ensembles encore trop petits, stationnarité non établie, forte sensibilité aux lois de durée de vie et à la convention de vitesse. La variante de vie fixe à fondateurs tous neufs s'éteint ; cette condition initiale doit être distinguée de l'effet de la loi seule. Les paramètres de civilisation restent des hypothèses.
+
+`start.bat` ouvre le nouveau laboratoire individuel. Le sélecteur permet aussi d'ouvrir l'ancienne galaxie en densité, toujours signalée comme exploratoire. **Le livrable demandé — cette galaxie complète animée par le nouveau modèle validé — reste à construire via un raccord micro/macro.** Échantillonner quelques milliers de systèmes à l'échelle galactique fausserait la connectivité. L'interface commune est prête pour ce raccord ; la physique ne l'est pas encore.
+
+Voir [architecture et lois](docs/GENERAL_MODEL.md), [campagnes, chiffres et limites](docs/STELLAR_BENCHMARKS.md), [rapport](research/stellar-benchmarks-0.3.json) et [figure](research/figures/stellar-benchmarks-0.3.png). Les PDF et volumes restent exclus de Git. La wheel 0.3 a été construite ; Qt hors écran et OpenGL sont testés, sans nouvelle vérification interactive du bureau. Après une erreur NVVM sous le bac à sable, le contrôle final hors bac passe en 10,81 s.
+
+## Historique 0.2 conservé ci-dessous
+
+Les paragraphes suivants décrivent le périmètre du moteur moyen et ses validations précédentes ; leurs « pas encore » ne désignent pas les nouvelles capacités individuelles.
 
 ## Comparaison quantitative à la littérature
 

@@ -252,7 +252,7 @@ class Replay:
     """Bounded, explicitly visual recording. Every metric uses the full grid."""
     def __init__(self, config, max_frames=96):
         self.config = config
-        self.model = MODEL_VERSION
+        self.model = getattr(config,"model_version",MODEL_VERSION)
         self.max_frames = max_frames
         self.frames = []
         self.stride = 1
@@ -283,9 +283,11 @@ class Replay:
     def load(cls, path):
         with np.load(path, allow_pickle=False) as data:
             meta = json.loads(str(data["metadata"]))
-            if meta.get("model") not in (MODEL_VERSION,LEGACY_MODEL):
+            from .scenarios import config_from_dict
+            from .stellar import STELLAR_MODEL_VERSION
+            if meta.get("model") not in (MODEL_VERSION,LEGACY_MODEL,STELLAR_MODEL_VERSION):
                 raise ValueError("Version de replay incompatible.")
-            result = cls(Config.from_dict(meta["config"]))
+            result = cls(config_from_dict(meta["config"]))
             result.model = meta["model"]
             volumes, times = data["volumes"], data["times"]
             if volumes.ndim != 5 or volumes.shape[-1] != 4 or len(times)==0 or len(volumes) != len(times) or len(times) != len(meta["metrics"]):

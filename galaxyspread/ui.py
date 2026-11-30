@@ -13,7 +13,10 @@ from PySide6.QtWidgets import (
 )
 
 from .config import Config, PRESETS, local_lab_config
-from .engine import Engine, Replay
+from .engine import Replay
+from .scenarios import make_engine, restore_engine, load_config, display_config
+from .stellar.config import StellarConfig
+from .stellar.profiles import PROFILES
 from .viewer import VolumeView, HistoryChart, CHART_MODES
 
 STYLE = """
@@ -52,7 +55,7 @@ class Worker(QObject):
             if command in ("init", "restore"):
                 self.engine = None
                 gc.collect()
-                self.engine = Engine(payload) if command == "init" else Engine.restore(payload)
+                self.engine = make_engine(payload) if command == "init" else restore_engine(payload)
                 self.result.emit(session, "ready", (self.engine.config, self.engine.device, self.engine.snapshot()))
             elif command == "step":
                 self.engine.step(payload)
@@ -88,7 +91,7 @@ class MainWindow(QMainWindow):
         self.resize(1450, 940)
         self.setMinimumSize(1080, 750)
         self.setStyleSheet(STYLE)
-        self.config = config or Config()
+        self.config = config or PROFILES["carroll_2019_local"]["factory"]()
         self.replay = Replay(self.config)
         self.session = 0
         self.busy = False
@@ -147,10 +150,22 @@ class MainWindow(QMainWindow):
         sl=QVBoxLayout(sidebar)
         sl.setContentsMargins(0,4,14,0)
         sl.addWidget(self.label("EXPÉRIENCE", "eyebrow"))
+        self.family=QComboBox()
+        self.family.addItem("Choisir une famille…",None)
+        for key,title in (("carroll_2019_local","Étoiles mobiles · Carroll 2019"),
+                          ("static_percolation","Percolation · colonies sédentaires"),
+                          ("selective_k","Préférence pour les étoiles K"),
+                          ("mean_field_galaxy","Galaxie · champ moyen exploratoire")):
+            self.family.addItem(title,key)
+        self.family.currentIndexChanged.connect(self.profile_selected)
+        sl.addWidget(self.family)
         self.presets=QComboBox()
         self.presets.addItems(["Personnalisé"]+list(PRESETS))
         self.presets.currentTextChanged.connect(self.preset_selected)
         sl.addWidget(self.presets)
+        stellar=isinstance(self.config,StellarConfig)
+        self.form_stellar=stellar
+        self.presets.setVisible(not stellar)
         scroll=QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -163,7 +178,8 @@ class MainWindow(QMainWindow):
         for title, n in (("Rapide · 0,26 M",128),("Équilibre · 2,10 M",256),("Fin · 16,78 M",512),("Très fin · 134,22 M · selon VRAM",1024)):
             self.resolution.addItem(title,(n,n,n//8,51200/n))
         self.resolution.setCurrentIndex(2)
-        form.addRow("Grille 3D",self.resolution)
+        if not stellar:
+            form.addRow("Grille 3D",self.resolution)
         specs=[
             ("speed_c","Vitesse / c",0.0001,0.1,4,"Vitesse de croisière des véhicules ; pas la vitesse du front."),
             ("range_ly","Saut typique (a.l.)",0.1,100,1,"Rayon physique du noyau de dispersion. Une portée inférieure à 4 voxels est signalée comme sous-résolue."),
@@ -180,6 +196,28 @@ class MainWindow(QMainWindow):
             ("initial_radius_pc","Étendue initiale (pc)",.01,10000,2,"Demi-côté de la boîte initiale, intégré exactement sur les voxels."),
             ("dt_myr","Pas affiché (Ma)",0.000001,1.0,6,"Intervalle de sortie. Le solveur choisit automatiquement des sous-pas selon les taux physiques et le délai."),
         ]
+        if stellar:
+            specs=[
+                ("target_count","Systèmes simulés",1,1000000,0,"Cibles viables individuelles ; les autres étoiles sont amincies statistiquement."),
+                ("stellar_density_pc3","Étoiles / pc³",.000001,100,6,"Densité totale avant fraction exploitable. Le volume est dérivé de N/(ρf), sauf box_pc explicite en JSON."),
+                ("suitable_fraction","Fraction exploitable",.000001,1,6,"La densité des cibles est ρf. Les catégories autorisées appliquent un filtre supplémentaire."),
+                ("stellar_speed_kms","Mouvement (km/s)",0,1000,3,"Vitesses gaussiennes ; convention moyenne 3D ou sigma 1D configurable en JSON."),
+                ("speed_c","Vaisseau / c",.000001,.999,6,"Vitesse relative au système de départ, conservée pendant le vol."),
+                ("range_ly","Portée (a.l.)",.001,1000,3,"Durée maximale du vol = portée / vitesse ; interception du système mobile."),
+                ("maturation_yr","Installation (ans)",0,1000000,0,"Délai habité mais pas encore capable de lancer."),
+                ("launch_interval_yr","Départs (ans)",.001,1000000,3,"Cadence après chaque départ effectif ; plusieurs vols peuvent coexister."),
+                ("lifetime_myr","Vie habitée (Ma)",0,1000,6,"Depuis l'installation, maturation comprise ; 0 = immortel."),
+                ("colonizing_probability","Colonies qui essaiment",0,1,4,"Les autres restent habitées, sans envoyer de colonies."),
+                ("mission_success","Succès des vols",0,1,4,"Probabilité indépendante par mission."),
+                ("launch_cost","Coût par départ",0,1,4,"Part du stock local ; zéro désactive la contrainte de budget."),
+                ("depletion_myr","Épuisement (Ma)",0,1000,4,"Consommation du stock des colonies productives ; 0 désactive."),
+                ("recovery_myr","Récupération (Ma)",0,1000,4,"Retour exponentiel du stock vers 1 ; 0 désactive."),
+                ("initial_fraction","Fraction initiale",0,1,5,"Utilisée en mode fraction ; fondateurs initialement capables d'essaimer."),
+                ("initial_systems","Fondateurs (mode nombre)",0,1000000,0,"Utilisés en mode count ; les plus proches du centre admissibles."),
+                ("encounter_check_yr","Détection rencontres (ans)",.001,1000000,3,"Paramètre numérique à raffiner : peut retarder ou rater une rencontre brève pour une source bloquée."),
+                ("dt_myr","Pas affiché (Ma)",.000001,100,6,"Sorties uniquement ; n'affecte pas les événements physiques."),
+                ("render_cells","Grille de rendu / axe",8,256,0,"Affichage uniquement ; aucune influence sur la colonisation."),
+            ]
         for key, title, lo, hi, decimals, tooltip in specs:
             spin=QDoubleSpinBox()
             spin.setRange(lo,hi)
@@ -189,10 +227,23 @@ class MainWindow(QMainWindow):
             spin.setKeyboardTracking(False)
             self.controls[key]=spin
             form.addRow(title,spin)
+        self.options={}
+        if stellar:
+            for key,title,choices in (("motion","Mouvement",("static","ballistic")),
+                    ("boundary","Bords",("periodic","isolated")),
+                    ("targeting","Destination",("nearest_intercept","random")),
+                    ("lifetime_law","Loi d'extinction",("exponential","fixed")),
+                    ("launch_clock","Horloge départs",("periodic","poisson")),
+                    ("trait_scope","Trait d'essaimage",("site","episode")),
+                    ("initial_mode","Initialisation",("fraction","count","half_space"))):
+                combo=QComboBox(); combo.addItems(choices)
+                self.options[key]=combo; form.addRow(title,combo)
+            for key,title in (("reserve_targets","Réserver les destinations"),("first_launch_wait","Attendre le premier départ")):
+                check=QCheckBox(); self.options[key]=check; form.addRow(title,check)
         self.seed=QSpinBox()
         self.seed.setRange(0,2147483647)
-        self.seed.setValue(self.config.resource_seed)
-        form.addRow("Graine ressources",self.seed)
+        self.seed.setValue(self.config.seed if stellar else self.config.resource_seed)
+        form.addRow("Graine du monde" if stellar else "Graine ressources",self.seed)
         scroll.setWidget(form_widget)
         sl.addWidget(scroll,1)
         self.apply_btn=QPushButton("Nouvelle simulation")
@@ -221,7 +272,7 @@ class MainWindow(QMainWindow):
         body.addLayout(main,1)
         cards=QHBoxLayout()
         self.metric_values=[]
-        for title in ("TEMPS SIMULÉ","OCCUPÉS · ESPÉRANCE","INOCCUPÉS / EXPLOITABLES","DÉJÀ VISITÉS · ESTIMATION"):
+        for title in ("TEMPS SIMULÉ","HABITÉS · EFFECTIF" if stellar else "OCCUPÉS · ESPÉRANCE","INOCCUPÉS / CIBLES","DÉJÀ VISITÉS" if stellar else "DÉJÀ VISITÉS · ESTIMATION"):
             card=QFrame()
             card.setObjectName("card")
             layout=QVBoxLayout(card)
@@ -377,10 +428,18 @@ class MainWindow(QMainWindow):
             self.status.setText("Scénario sélectionné. Cliquer sur Nouvelle simulation pour l'appliquer.")
 
     def control_config(self):
-        nx,ny,nz,cell=self.resolution.currentData()
-        values={key:spin.value() for key,spin in self.controls.items()}
+        # Preserve imported full precision until a control is actually edited.
+        values={key:(getattr(self.pending_config,key) if spin.value()==self.control_baseline[key] else spin.value())
+                for key,spin in self.controls.items()}
         values["initial_systems"]=int(values["initial_systems"])
-        values.update(nx=nx,ny=ny,nz=nz,cell_pc=cell,resource_seed=self.seed.value())
+        if self.form_stellar:
+            for key in ("target_count","render_cells"):
+                values[key]=int(values[key])
+            values["seed"]=self.seed.value()
+            values.update({key:widget.isChecked() if isinstance(widget,QCheckBox) else widget.currentText() for key,widget in self.options.items()})
+        else:
+            nx,ny,nz,cell=self.resolution.currentData()
+            values.update(nx=nx,ny=ny,nz=nz,cell_pc=cell,resource_seed=self.seed.value())
         return replace(self.pending_config, **values).validate()
 
     def set_controls(self,c):
@@ -391,6 +450,15 @@ class MainWindow(QMainWindow):
             if value>spin.maximum():
                 spin.setMaximum(value)
             spin.setValue(value)
+        self.control_baseline={key:spin.value() for key,spin in self.controls.items()}
+        if isinstance(c,StellarConfig):
+            self.seed.setValue(c.seed)
+            for key,widget in self.options.items():
+                if isinstance(widget,QCheckBox):
+                    widget.setChecked(getattr(c,key))
+                else:
+                    widget.setCurrentText(getattr(c,key))
+            return
         self.seed.setValue(c.resource_seed)
         dims=(c.nx,c.ny,c.nz,c.cell_pc)
         index=next((i for i in range(self.resolution.count())
@@ -399,6 +467,24 @@ class MainWindow(QMainWindow):
             self.resolution.addItem(f"Importée · {c.nx} × {c.ny} × {c.nz}",dims)
             index=self.resolution.count()-1
         self.resolution.setCurrentIndex(index)
+
+    def use_config(self,c):
+        """Switch forms without replacing the worker thread or its signals."""
+        self.leave_focus()
+        self.config=self.pending_config=c
+        if self.form_stellar!=isinstance(c,StellarConfig):
+            old=self.takeCentralWidget()
+            self.controls={}
+            self.build_ui()
+            old.deleteLater()
+        else:
+            self.set_controls(c)
+
+    def profile_selected(self,index):
+        key=self.family.itemData(index)
+        if key and not self.busy:
+            self.use_config(Config() if key=="mean_field_galaxy" else PROFILES[key]["factory"]())
+            self.rebuild()
 
     def rebuild(self):
         if self.busy:
@@ -417,14 +503,13 @@ class MainWindow(QMainWindow):
         self.replay=Replay(self.config)
         self.apply_btn.setEnabled(False)
         self.play.setText("▶ Démarrer")
-        self.status.setText("Création de la galaxie et compilation CUDA… le premier démarrage prend quelques secondes.")
+        self.status.setText("Création du monde et initialisation du moteur…")
         self.request.emit(self.session,"init",self.config)
 
     def local_lab(self):
         if self.busy:
             return
-        self.pending_config=local_lab_config()
-        self.set_controls(self.pending_config)
+        self.use_config(local_lab_config())
         self.view.camera.target[:]=0
         self.view.camera.distance=2.5
         self.rebuild()
@@ -437,11 +522,12 @@ class MainWindow(QMainWindow):
         self.apply_btn.setEnabled(True)
         if kind=="ready":
             self.config,device,frame=payload
-            self.pending_config=self.config
-            self.set_controls(self.config)
+            self.use_config(self.config)
             self.replay=Replay(self.config)
             self.history=[]
-            self.status.setText(f"Calcul : {device}  ·  {self.config.nx*self.config.ny*self.config.nz:,} voxels  ·  Renouvellement à retard, densités moyennes")
+            count=(f"{self.config.target_count:,} systèmes individuels" if isinstance(self.config,StellarConfig)
+                   else f"{self.config.nx*self.config.ny*self.config.nz:,} voxels · densités moyennes")
+            self.status.setText(f"Calcul : {device}  ·  {count}")
             self.add_frame(frame)
         elif kind=="frame":
             self.add_frame(payload)
@@ -481,17 +567,19 @@ class MainWindow(QMainWindow):
 
     def display(self,frame):
         self.current_frame=frame
-        self.view.show_frame(frame,self.config)
+        self.view.show_frame(frame,display_config(self.config))
         m=frame.metrics
         current = m.get("occupation_interpretation") == "expected productive systems"
         self.chart_choice.setItemText(1,"Terre · front de densité" if current else "Terre · colonie la plus proche")
-        self.model_notice.setText("  ·  ".join(m.get("model_warnings",[])) if current else "Replay historique du modèle 0.1 ; résultats antérieurs à la correction numérique.")
+        individual=isinstance(self.config,StellarConfig)
+        self.model_notice.setText("  ·  ".join(m.get("model_warnings",[])) if current or individual else "Replay historique du modèle 0.1 ; résultats antérieurs à la correction numérique.")
         texts=(f"{frame.time_myr:.2f} Ma",human_count(m["occupied"]),
                f"{100*(1-m['occupied_fraction']):.2f} %",f"{100*m['ever_fraction']:.2f} %")
         for label,text in zip(self.metric_values,texts):
             label.setText(text)
-        self.details.setText(f"Occupation : {m['occupied_fraction']*100:.3f} %  ·  Ressources : {m['resource_fraction']*100:.1f} %  ·  "
-                             f"Au Soleil : {m.get('solar_occupied_fraction',0)*100:.1f} % du voxel occupé  ·  {m['step_ms']:.1f} ms/pas")
+        detail=(f"Productives : {m.get('productive',0)} · Sédentaires : {m.get('dormant',0)} · Vols : {m.get('inflight',0)}" if individual
+                else f"Au Soleil : {m.get('solar_occupied_fraction',0)*100:.1f} % du voxel occupé")
+        self.details.setText(f"Occupation : {m['occupied_fraction']*100:.3f} %  ·  Ressources : {m['resource_fraction']*100:.1f} %  ·  {detail}  ·  {m['step_ms']:.1f} ms/pas")
         self.chart.history=self.history
         self.chart.cursor_time=frame.time_myr
         self.chart.update()
@@ -503,8 +591,11 @@ class MainWindow(QMainWindow):
             return
         low,high=m["earth_nearest_min_ly"],m["earth_nearest_max_ly"]
         current = m.get("earth_distance_definition") == "expected density threshold"
+        individual=m.get("earth_distance_definition")=="individual positions"
         name = "Front de densité" if current else "Colonie la plus proche"
         distance=("Aucune zone au-dessus du seuil" if current else "Aucune colonie") if low is None else f"{name} : {low:,.0f}–{high:,.0f} a.l."
+        if individual and low is not None:
+            distance=f"{name} : {low:,.2f} a.l."
         if current:
             distance += f" (≥ {m['earth_density_threshold_pc3']:g} colonie/pc³ attendue)"
         count=m.get("earth_local_colonies")
@@ -512,11 +603,11 @@ class MainWindow(QMainWindow):
         if count is None:
             local="voisinage terrestre hors domaine"
         else:
-            local=f"Voisinage Ø100 a.l. : {count:.3g} colonies attendues · {density:.3g} pour 1 000 a.l.³"
+            local=f"Voisinage Ø100 a.l. : {count:.3g} colonies"+("" if individual else " attendues")+f" · {density:.3g} pour 1 000 a.l.³"
             if m.get("earth_local_coverage",1)<.999:
                 local+=f" (volume couvert : {100*m['earth_local_coverage']:.0f} %)"
         self.earth_summary.setText(distance+"  ·  "+local)
-        self.earth_summary.setToolTip(f"Résolution : {m['earth_metrics_resolution_pc']:g} pc. "
+        self.earth_summary.setToolTip("Positions individuelles ; comptages entiers. Le voisinage n'est affiché que si toute la sphère est dans le domaine." if individual else f"Résolution : {m['earth_metrics_resolution_pc']:g} pc. "
                                      +("Distance aux régions dépassant le seuil de densité attendu ; " if current else "Distance encadrée par les voxels occupés ; ")
                                      +"le comptage local suppose une densité uniforme dans chaque voxel.")
 
@@ -524,7 +615,12 @@ class MainWindow(QMainWindow):
         self.chart.mode=index
         captions=["Vert : occupation actuelle · Ambre : fraction déjà visitée",
                   "Distance en a.l. · échelle logarithmique · bande : incertitude de position à la résolution des voxels",
-                  "Colonies pour 1 000 a.l.³ · sphère de 100 a.l. de diamètre · estimation homogène à l'intérieur des voxels"]
+                  "Colonies pour 1 000 a.l.³ · sphère de 100 a.l. de diamètre · estimation homogène à l'intérieur des voxels",
+                  "Historique individuel requis ; indisponible pour les densités moyennes"]
+        if isinstance(self.config,StellarConfig):
+            captions[1]="Distance réelle aux systèmes habités · a.l. · échelle logarithmique"
+            captions[2]="Comptage individuel dans une sphère de 100 a.l. de diamètre, si entièrement couverte"
+            captions[3]=f"Depuis {self.config.evidence_horizon_myr:g} Ma : magenta = inhabités tout l'intervalle ; bleu = sans contact réussi. Fractions de cibles, sans condition terrestre."
         self.chart_caption.setText(captions[index])
         self.chart.update()
 
@@ -591,6 +687,8 @@ class MainWindow(QMainWindow):
                  "● Bleu : ressources disponibles   ● Rouge : épuisement  ·  stocks synthétiques",
                  "● Ambre : fraction estimée déjà visitée   ● Gris : jamais visité",
                  "Densité de systèmes dérivée du modèle de masse stellaire de McMillan"]
+        if isinstance(self.config,StellarConfig):
+            legends[3]="Systèmes individuels échantillonnés · densité locale configurée · cellules utilisées uniquement pour le rendu"
         self.legend.setText(legends[self.view.mode])
         self.view.update()
 
@@ -602,9 +700,10 @@ class MainWindow(QMainWindow):
         path,_=QFileDialog.getOpenFileName(self,"Importer une configuration","","JSON (*.json)")
         if path:
             try:
-                self.pending_config=Config.load(path)
-                self.set_controls(self.pending_config)
-                self.status.setText("Configuration importée. Nouvelle simulation pour l'appliquer.")
+                if self.busy:
+                    return
+                self.use_config(load_config(path))
+                self.rebuild()
             except Exception as error:
                 self.show_error(str(error))
 
@@ -641,15 +740,13 @@ class MainWindow(QMainWindow):
             self.session+=1
             self.request.emit(self.session,"release",None)
             self.replay=replay
-            self.config=replay.config
-            self.pending_config=self.config
-            self.set_controls(self.config)
+            self.use_config(replay.config)
             self.history=replay.history or [f.metrics for f in replay.frames]
             self.timeline.setRange(0,len(replay.frames)-1)
             self.timeline.setValue(len(replay.frames)-1)
             self.display(replay.frames[-1])
             self.play.setText("▶ Relire")
-            self.status.setText(f"REPLAY VISUEL  ·  {len(replay.frames)} images  ·  {Path(path).name}  ·  Les statistiques proviennent de la grille entière.")
+            self.status.setText(f"REPLAY VISUEL  ·  {len(replay.frames)} images  ·  {Path(path).name}  ·  Statistiques du domaine entier.")
         except Exception as error:
             self.show_error(str(error))
 
@@ -687,7 +784,9 @@ class MainWindow(QMainWindow):
 
     def about(self):
         QMessageBox.information(self,"Modèle & limites",
-            "GalaxySpread 0.2 — laboratoire exploratoire\n\n"
+            "GalaxySpread 0.3 — laboratoire exploratoire\n\n"
+            "Deux représentations : renouvellement moyen sur GPU et événements sur étoiles individuelles sur CPU. Les profils mobiles, de percolation et de préférences partagent le second moteur. Son maillage sert uniquement au rendu.\n\n"
+            "Étoiles individuelles : volumes locaux, mouvement balistique, réservations, maturation, extinction et ressources explicites. La détection des nouvelles rencontres est à raffiner séparément. Pas encore de réplication certifiée des figures publiées ni d'orbites galactiques.\n\n"
             "Densité : disques mince/épais et bulbe de McMillan (2017). Les ressources et la fraction exploitable sont des hypothèses.\n\n"
             "Occupation : équation de renouvellement en densités moyennes, un seul budget de départs et un délai de voyage/installation. Les ressources réduisent progressivement les départs. Les visites cumulées sont une estimation par mélange local.\n\n"
             "La dispersion stellaire intervient dans le temps d'attente des rencontres ; les orbites et la rotation différentielle ne sont pas encore transportées. La connectivité sous le voxel n'est pas résolue.\n\n"
