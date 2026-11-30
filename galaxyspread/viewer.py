@@ -64,7 +64,7 @@ class VolumeCanvas(QOpenGLWidget):
                 self.program["box_size"]=(1,c.ny/c.nx,c.nz/c.nx*v.thickness)
                 self.program["mode"]=v.mode
                 self.program["exposure"]=v.exposure
-                self.program["density_norm"]=max(1.0,.05*c.cell_pc**3)
+                self.program["density_norm"]=max(1e-20,.05*c.cell_pc**3)
                 self.program["slice_limit"]=v.slice_limit
                 self.vao.render(moderngl.TRIANGLES,vertices=3)
         except Exception as error:
@@ -110,7 +110,8 @@ class RenderOverlay(QWidget):
     def refresh(self):
         v=self.owner
         c=v.config
-        self.title.setText(f"VOIE LACTÉE  ·  {v.time_myr:,.2f} Ma" + (f"  ·  Épaisseur ×{v.thickness:g}" if v.thickness!=1 else ""))
+        domain="VOIE LACTÉE · FENÊTRE LOCALE" if c is not None and any(c.center_pc) else "VOIE LACTÉE"
+        self.title.setText(f"{domain}  ·  {v.time_myr:,.2f} Ma" + (f"  ·  Épaisseur ×{v.thickness:g}" if v.thickness!=1 else ""))
         self.title.adjustSize()
         self.title.move(16,16)
         self.help.setMaximumWidth(max(100,self.width()-32))
@@ -131,12 +132,13 @@ class RenderOverlay(QWidget):
         self.info.show()
         angle=math.radians(c.origin_angle_deg)
         scale=2/(c.nx*c.cell_pc)
-        points=[(self.origin,[c.origin_radius_pc*math.cos(angle)*scale,c.origin_radius_pc*math.sin(angle)*scale,0]),
-                (self.solar,[8200*scale,0,0])]
-        for label,point in points:
+        points=[(self.origin,[c.origin_radius_pc*math.cos(angle),c.origin_radius_pc*math.sin(angle),0]),
+                (self.solar,[8200,0,0])]
+        for label,physical in points:
+            point=(np.array(physical)-np.array(c.center_pc))*scale
             projected=v.camera.project(point,self.width(),self.height())
             valid=projected is not None and self.owner.slice_limit>=.5
-            if label is self.solar and c.nx*c.cell_pc/2<=8200:
+            if not c.contains(physical):
                 valid=False
             if valid:
                 x,y=projected
@@ -192,7 +194,7 @@ class VolumeView(QWidget):
             c=self.config
             a=math.radians(c.origin_angle_deg)
             p=[8200,0,0] if name=="Terre / Soleil" else [c.origin_radius_pc*math.cos(a),c.origin_radius_pc*math.sin(a),0]
-            self.camera.target=np.array(p)*2/(c.nx*c.cell_pc)
+            self.camera.target=(np.array(p)-np.array(c.center_pc))*2/(c.nx*c.cell_pc)
             self.camera.distance=min(self.camera.distance,.08)
         self.update()
 
@@ -220,7 +222,7 @@ class VolumeView(QWidget):
         event.accept()
 
 
-CHART_MODES=("Galaxie · occupation", "Terre · colonie la plus proche", "Terre · densité à 100 a.l.")
+CHART_MODES=("Galaxie · occupation", "Terre · front de densité", "Terre · densité à 100 a.l.")
 
 
 class HistoryChart(QWidget):

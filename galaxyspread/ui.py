@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
     QSlider, QSpinBox, QVBoxLayout, QWidget, QSizePolicy,
 )
 
-from .config import Config, PRESETS
+from .config import Config, PRESETS, local_lab_config
 from .engine import Engine, Replay
 from .viewer import VolumeView, HistoryChart, CHART_MODES
 
@@ -68,6 +68,8 @@ class Worker(QObject):
 
 
 def human_count(value):
+    if 0 < value < 1:
+        return f"{value:.3g}"
     if value >= 1e9:
         return f"{value/1e9:.2f} Md"
     if value >= 1e6:
@@ -158,13 +160,13 @@ class MainWindow(QMainWindow):
         form.setVerticalSpacing(9)
         self.resolution=QComboBox()
         self.resolution.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Fixed)
-        for title, n in (("Rapide · 0,26 M",128),("Équilibre · 2,10 M",256),("Fin · 16,78 M",512)):
+        for title, n in (("Rapide · 0,26 M",128),("Équilibre · 2,10 M",256),("Fin · 16,78 M",512),("Très fin · 134,22 M · selon VRAM",1024)):
             self.resolution.addItem(title,(n,n,n//8,51200/n))
         self.resolution.setCurrentIndex(2)
         form.addRow("Grille 3D",self.resolution)
         specs=[
             ("speed_c","Vitesse / c",0.0001,0.1,4,"Vitesse de croisière des véhicules ; pas la vitesse du front."),
-            ("range_ly","Portée (a.l.)",0.1,100,1,"Portée maximale par trajet entre systèmes, sous la taille d'un voxel."),
+            ("range_ly","Saut typique (a.l.)",0.1,100,1,"Rayon physique du noyau de dispersion. Une portée inférieure à 4 voxels est signalée comme sous-résolue."),
             ("maturation_yr","Installation (ans)",10,1e6,0,"Délai de construction de la capacité industrielle locale."),
             ("launch_interval_yr","Départs (ans)",10,1e6,0,"Intervalle caractéristique entre départs d'un système."),
             ("lifetime_myr","Vie productive (Ma)",0,1000,3,"Durée moyenne avant extinction/perte de capacité ; 0 = immortel."),
@@ -172,9 +174,11 @@ class MainWindow(QMainWindow):
             ("depletion_myr","Épuisement (Ma)",0,1000,3,"Temps d'épuisement à occupation complète ; 0 = consommation désactivée."),
             ("recovery_myr","Récupération (Ma)",0,1000,2,"Accès à de nouveaux stocks / recyclage effectif ; 0 = aucune récupération."),
             ("resource_contrast","Contraste ressources",0,1,2,"Champ synthétique corrélé spatialement. Ce n'est pas une mesure astronomique."),
+            ("resource_mean","Productivité moyenne",0,10,2,"Facteur moyen d'émission, conservé quand le contraste change. Zéro désactive les départs."),
             ("origin_angle_deg","Origine (degrés)",0,360,1,"Angle de l'origine autour du centre. Le Soleil est à 0°. Rayon configurable en JSON."),
-            ("initial_systems","Systèmes initiaux",0,100000,0,"1 = une civilisation fondatrice ; >1 = implantation déjà établie dans le voxel d'origine."),
-            ("dt_myr","Pas de temps (Ma)",0.000001,1.0,6,"Réduire ce pas pour vérifier la convergence temporelle. Une vitesse élevée peut nécessiter un pas plus petit."),
+            ("initial_systems","Systèmes initiaux",0,100000,0,"Effectif attendu initial, réparti dans une boîte physique de taille fixe ; aucune taille liée au voxel."),
+            ("initial_radius_pc","Étendue initiale (pc)",.01,10000,2,"Demi-côté de la boîte initiale, intégré exactement sur les voxels."),
+            ("dt_myr","Pas affiché (Ma)",0.000001,1.0,6,"Intervalle de sortie. Le solveur choisit automatiquement des sous-pas selon les taux physiques et le délai."),
         ]
         for key, title, lo, hi, decimals, tooltip in specs:
             spin=QDoubleSpinBox()
@@ -187,14 +191,18 @@ class MainWindow(QMainWindow):
             form.addRow(title,spin)
         self.seed=QSpinBox()
         self.seed.setRange(0,2147483647)
-        self.seed.setValue(self.config.seed)
-        form.addRow("Graine aléatoire",self.seed)
+        self.seed.setValue(self.config.resource_seed)
+        form.addRow("Graine ressources",self.seed)
         scroll.setWidget(form_widget)
         sl.addWidget(scroll,1)
         self.apply_btn=QPushButton("Nouvelle simulation")
         self.apply_btn.setObjectName("primary")
         self.apply_btn.clicked.connect(self.rebuild)
         sl.addWidget(self.apply_btn)
+        local_btn=QPushButton("Laboratoire local · maille 0,5 pc")
+        local_btn.setToolTip("Expérience autour du Soleil, à une résolution qui représente les sauts de 10 a.l. ; ce domaine ne couvre pas toute la galaxie.")
+        local_btn.clicked.connect(self.local_lab)
+        sl.addWidget(local_btn)
         row=QHBoxLayout()
         b=QPushButton("Importer config")
         b.clicked.connect(self.import_config)
@@ -213,7 +221,7 @@ class MainWindow(QMainWindow):
         body.addLayout(main,1)
         cards=QHBoxLayout()
         self.metric_values=[]
-        for title in ("TEMPS SIMULÉ","SYSTÈMES OCCUPÉS","INOCCUPÉS / EXPLOITABLES","DÉJÀ VISITÉS"):
+        for title in ("TEMPS SIMULÉ","OCCUPÉS · ESPÉRANCE","INOCCUPÉS / EXPLOITABLES","DÉJÀ VISITÉS · ESTIMATION"):
             card=QFrame()
             card.setObjectName("card")
             layout=QVBoxLayout(card)
@@ -319,6 +327,9 @@ class MainWindow(QMainWindow):
         self.status=self.label("", "muted")
         outer.addWidget(self.status)
         self.focus_hidden.append(self.status)
+        self.model_notice=self.label("", "muted")
+        self.model_notice.setWordWrap(True)
+        outer.addWidget(self.model_notice)
         self.change_view()
 
     @staticmethod
@@ -369,7 +380,7 @@ class MainWindow(QMainWindow):
         nx,ny,nz,cell=self.resolution.currentData()
         values={key:spin.value() for key,spin in self.controls.items()}
         values["initial_systems"]=int(values["initial_systems"])
-        values.update(nx=nx,ny=ny,nz=nz,cell_pc=cell,seed=self.seed.value())
+        values.update(nx=nx,ny=ny,nz=nz,cell_pc=cell,resource_seed=self.seed.value())
         return replace(self.pending_config, **values).validate()
 
     def set_controls(self,c):
@@ -380,7 +391,7 @@ class MainWindow(QMainWindow):
             if value>spin.maximum():
                 spin.setMaximum(value)
             spin.setValue(value)
-        self.seed.setValue(c.seed)
+        self.seed.setValue(c.resource_seed)
         dims=(c.nx,c.ny,c.nz,c.cell_pc)
         index=next((i for i in range(self.resolution.count())
                     if tuple(self.resolution.itemData(i))==dims),-1)
@@ -409,6 +420,15 @@ class MainWindow(QMainWindow):
         self.status.setText("Création de la galaxie et compilation CUDA… le premier démarrage prend quelques secondes.")
         self.request.emit(self.session,"init",self.config)
 
+    def local_lab(self):
+        if self.busy:
+            return
+        self.pending_config=local_lab_config()
+        self.set_controls(self.pending_config)
+        self.view.camera.target[:]=0
+        self.view.camera.distance=2.5
+        self.rebuild()
+
     @Slot(int,str,object)
     def received(self,session,kind,payload):
         if session!=self.session:
@@ -421,14 +441,12 @@ class MainWindow(QMainWindow):
             self.set_controls(self.config)
             self.replay=Replay(self.config)
             self.history=[]
-            self.status.setText(f"Calcul : {device}  ·  {self.config.nx*self.config.ny*self.config.nz:,} voxels  ·  Modèle mésoscopique expérimental")
+            self.status.setText(f"Calcul : {device}  ·  {self.config.nx*self.config.ny*self.config.nz:,} voxels  ·  Renouvellement à retard, densités moyennes")
             self.add_frame(frame)
         elif kind=="frame":
             self.add_frame(payload)
-            if payload.metrics["occupied"]==0:
-                self.running=False
-                self.play.setText("▶ Démarrer")
-                self.status.setText("Extinction complète : aucun relais ne subsiste. Changer la graine, les paramètres ou le nombre initial pour une nouvelle expérience.")
+            # Already-launched missions can arrive after all productive sites
+            # have disappeared; zero current occupation is not absorbing alone.
         elif kind=="saved":
             self.status.setText(f"Checkpoint complet enregistré : {payload}")
 
@@ -465,6 +483,9 @@ class MainWindow(QMainWindow):
         self.current_frame=frame
         self.view.show_frame(frame,self.config)
         m=frame.metrics
+        current = m.get("occupation_interpretation") == "expected productive systems"
+        self.chart_choice.setItemText(1,"Terre · front de densité" if current else "Terre · colonie la plus proche")
+        self.model_notice.setText("  ·  ".join(m.get("model_warnings",[])) if current else "Replay historique du modèle 0.1 ; résultats antérieurs à la correction numérique.")
         texts=(f"{frame.time_myr:.2f} Ma",human_count(m["occupied"]),
                f"{100*(1-m['occupied_fraction']):.2f} %",f"{100*m['ever_fraction']:.2f} %")
         for label,text in zip(self.metric_values,texts):
@@ -481,7 +502,11 @@ class MainWindow(QMainWindow):
             self.earth_summary.setText("Ancien replay : métriques Terre non enregistrées. Recalculer pour les obtenir.")
             return
         low,high=m["earth_nearest_min_ly"],m["earth_nearest_max_ly"]
-        distance="Aucune colonie" if low is None else f"Colonie la plus proche : {low:,.0f}–{high:,.0f} a.l."
+        current = m.get("earth_distance_definition") == "expected density threshold"
+        name = "Front de densité" if current else "Colonie la plus proche"
+        distance=("Aucune zone au-dessus du seuil" if current else "Aucune colonie") if low is None else f"{name} : {low:,.0f}–{high:,.0f} a.l."
+        if current:
+            distance += f" (≥ {m['earth_density_threshold_pc3']:g} colonie/pc³ attendue)"
         count=m.get("earth_local_colonies")
         density=m.get("earth_local_density_per_1000_ly3")
         if count is None:
@@ -491,8 +516,9 @@ class MainWindow(QMainWindow):
             if m.get("earth_local_coverage",1)<.999:
                 local+=f" (volume couvert : {100*m['earth_local_coverage']:.0f} %)"
         self.earth_summary.setText(distance+"  ·  "+local)
-        self.earth_summary.setToolTip(f"Localisation inconnue à l'intérieur des voxels de {m['earth_metrics_resolution_pc']:g} pc. "
-                                     "La distance est encadrée par les voxels occupés ; le comptage local suppose une densité uniforme dans chaque voxel.")
+        self.earth_summary.setToolTip(f"Résolution : {m['earth_metrics_resolution_pc']:g} pc. "
+                                     +("Distance aux régions dépassant le seuil de densité attendu ; " if current else "Distance encadrée par les voxels occupés ; ")
+                                     +"le comptage local suppose une densité uniforme dans chaque voxel.")
 
     def change_chart(self,index):
         self.chart.mode=index
@@ -661,11 +687,11 @@ class MainWindow(QMainWindow):
 
     def about(self):
         QMessageBox.information(self,"Modèle & limites",
-            "GalaxySpread 0.1 — laboratoire exploratoire\n\n"
+            "GalaxySpread 0.2 — laboratoire exploratoire\n\n"
             "Densité : disques mince/épais et bulbe de McMillan (2017). Les ressources et la fraction exploitable sont des hypothèses.\n\n"
-            "Occupation : processus stochastique de naissance/extinction sur des patches, avec délai de relais, portée, maturation, épuisement et récupération. Les visites cumulées sont une estimation par mélange local.\n\n"
+            "Occupation : équation de renouvellement en densités moyennes, un seul budget de départs et un délai de voyage/installation. Les ressources réduisent progressivement les départs. Les visites cumulées sont une estimation par mélange local.\n\n"
             "La dispersion stellaire intervient dans le temps d'attente des rencontres ; les orbites et la rotation différentielle ne sont pas encore transportées. La connectivité sous le voxel n'est pas résolue.\n\n"
-            "Une région vide actuellement n'est pas forcément jamais visitée. Le voxel d'origine n'est pas une prédiction pour la Terre. Ces résultats conditionnels ne résolvent pas le paradoxe de Fermi.\n\n"
+            "La maille doit résoudre le noyau physique ; les grilles galactiques usuelles restent sous-résolues pour des sauts de quelques parsecs. Pas de probabilité d'extinction individuelle ni de percolation stellaire prédite par cette fermeture moyenne.\n\n"
             "Détails, équations et références : docs/MODEL.md.")
 
     def closeEvent(self,event):

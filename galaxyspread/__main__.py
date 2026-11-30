@@ -17,6 +17,8 @@ def batch(args):
     elif args.quick:
         config=replace(config,nx=128,ny=128,nz=16,cell_pc=400,dt_myr=0.05)
     engine=Engine(config)
+    if args.require_resolved:
+        engine.require_resolved()
     replay=Replay(config)
     replay.append(engine.snapshot())
     steps=args.steps if args.steps is not None else (6000 if args.demo else 100)
@@ -58,6 +60,7 @@ def main():
     run.add_argument("--quick",action="store_true")
     run.add_argument("--demo",action="store_true")
     run.add_argument("--verbose",action="store_true")
+    run.add_argument("--require-resolved",action="store_true",help="Refuser les calculs dont le saut physique n'est pas résolu par au moins 4 cellules")
     run.add_argument("--output")
     args=parser.parse_args()
     if args.command=="batch":

@@ -1,0 +1,274 @@
+{
+  "model": "mean-field-renewal-0.2",
+  "scope": "Numerical verification, not empirical calibration; mean-field stochastic extinction and static percolation are not tested by these deterministic cases",
+  "temporal": {
+    "kind": "homogeneous delayed mean-field equation, independent fine CPU RK4 reference",
+    "horizon_myr": 0.5,
+    "reference": [
+      0.19805578519018793,
+      0.856118073045794,
+      0.4656139264048995
+    ],
+    "reference_refinement_max_difference": 1.0185702281617637e-10,
+    "rows": [
+      {
+        "tolerance": 0.2,
+        "internal_dt_myr": 0.005,
+        "values": [
+          0.19801370239257812,
+          0.856096088886261,
+          0.46561373901367187
+        ],
+        "occupied_relative_error": 0.00021247951716936385
+      },
+      {
+        "tolerance": 0.1,
+        "internal_dt_myr": 0.0025,
+        "values": [
+          0.19804461669921875,
+          0.8561133146286011,
+          0.4656121520996094
+        ],
+        "occupied_relative_error": 5.639063235877204e-05
+      },
+      {
+        "tolerance": 0.05,
+        "internal_dt_myr": 0.0014285714285714286,
+        "values": [
+          0.19805210876464843,
+          0.8561167120933533,
+          0.46561322021484375
+        ],
+        "occupied_relative_error": 1.8562575872096644e-05
+      },
+      {
+        "tolerance": 0.025,
+        "internal_dt_myr": 0.0007692307692307692,
+        "values": [
+          0.19805482482910156,
+          0.8561176657676697,
+          0.4656138610839844
+        ],
+        "occupied_relative_error": 4.848942359624106e-06
+      }
+    ]
+  },
+  "criticality": {
+    "kind": "direct GPU homogeneous declining case; same physical rates",
+    "rows": [
+      {
+        "cell_pc": 50,
+        "occupied_fraction": 0.0014264477649703622,
+        "reproduction_ratio": 0.5
+      },
+      {
+        "cell_pc": 100,
+        "occupied_fraction": 0.0014264477649703622,
+        "reproduction_ratio": 0.5
+      },
+      {
+        "cell_pc": 200,
+        "occupied_fraction": 0.0014264477649703622,
+        "reproduction_ratio": 0.5
+      }
+    ]
+  },
+  "planar": {
+    "kind": "planar front, physical radius 3.066 pc, same 1.6 kpc periodic length, threshold occupancy 0.1, speed measured over 0.5-1 Myr; boundary-filled runs have no measurable speed",
+    "coarse_grid_validation": "FAILED: neither moment fitting nor exponential source reconstruction resolves a front much narrower than one voxel; the local nonlinear birth closure is also unresolved",
+    "rows": [
+      {
+        "scheme": "moment",
+        "cell_pc": 100,
+        "voxels": 256,
+        "position_at_half_myr_pc": null,
+        "position_at_one_myr_pc": null,
+        "measured_speed_pc_myr": null,
+        "boundary_reached": true,
+        "expected_occupation_fraction": 0.9998999633789063
+      },
+      {
+        "scheme": "moment",
+        "cell_pc": 50,
+        "voxels": 512,
+        "position_at_half_myr_pc": null,
+        "position_at_one_myr_pc": null,
+        "measured_speed_pc_myr": null,
+        "boundary_reached": true,
+        "expected_occupation_fraction": 0.9998999633789063
+      },
+      {
+        "scheme": "moment",
+        "cell_pc": 25,
+        "voxels": 1024,
+        "position_at_half_myr_pc": 408.2921962738037,
+        "position_at_one_myr_pc": null,
+        "measured_speed_pc_myr": null,
+        "boundary_reached": true,
+        "expected_occupation_fraction": 0.9998999633789063
+      },
+      {
+        "scheme": "exponential_fv",
+        "cell_pc": 100,
+        "voxels": 256,
+        "position_at_half_myr_pc": null,
+        "position_at_one_myr_pc": null,
+        "measured_speed_pc_myr": null,
+        "boundary_reached": true,
+        "expected_occupation_fraction": 0.9998999633789063
+      },
+      {
+        "scheme": "exponential_fv",
+        "cell_pc": 50,
+        "voxels": 512,
+        "position_at_half_myr_pc": null,
+        "position_at_one_myr_pc": null,
+        "measured_speed_pc_myr": null,
+        "boundary_reached": true,
+        "expected_occupation_fraction": 0.9998999633789063
+      },
+      {
+        "scheme": "exponential_fv",
+        "cell_pc": 25,
+        "voxels": 1024,
+        "position_at_half_myr_pc": null,
+        "position_at_one_myr_pc": null,
+        "measured_speed_pc_myr": null,
+        "boundary_reached": true,
+        "expected_occupation_fraction": 0.9998999633789063
+      },
+      {
+        "scheme": "exponential_fv",
+        "cell_pc": 12.5,
+        "voxels": 2048,
+        "position_at_half_myr_pc": 266.9261407852173,
+        "position_at_one_myr_pc": null,
+        "measured_speed_pc_myr": null,
+        "boundary_reached": true,
+        "expected_occupation_fraction": 0.9068753044142811
+      },
+      {
+        "scheme": "exponential_fv",
+        "cell_pc": 3.125,
+        "voxels": 8192,
+        "position_at_half_myr_pc": 107.39019918441772,
+        "position_at_one_myr_pc": 215.50376665592194,
+        "measured_speed_pc_myr": 216.22713494300842,
+        "boundary_reached": false,
+        "expected_occupation_fraction": 0.5161933587729289
+      },
+      {
+        "scheme": "exponential_fv",
+        "cell_pc": 0.78125,
+        "voxels": 32768,
+        "position_at_half_myr_pc": 100.22327274084091,
+        "position_at_one_myr_pc": 202.592090010643,
+        "measured_speed_pc_myr": 204.7376345396042,
+        "boundary_reached": false,
+        "expected_occupation_fraction": 0.5013997238810024
+      },
+      {
+        "scheme": "exponential_fv",
+        "cell_pc": 0.390625,
+        "voxels": 65536,
+        "position_at_half_myr_pc": 100.17002975940704,
+        "position_at_one_myr_pc": 202.53909050946822,
+        "measured_speed_pc_myr": 204.73812150012236,
+        "boundary_reached": false,
+        "expected_occupation_fraction": 0.501409580222446
+      },
+      {
+        "scheme": "exponential_fv",
+        "cell_pc": 0.1953125,
+        "voxels": 131072,
+        "position_at_half_myr_pc": 100.13100293278694,
+        "position_at_one_myr_pc": 202.50634134560823,
+        "measured_speed_pc_myr": 204.75067682564259,
+        "boundary_reached": false,
+        "expected_occupation_fraction": 0.5013624742417541
+      }
+    ]
+  },
+  "linear_front_prediction": {
+    "kind": "homogeneous continuous linear spreading relation H+delta=beta M(p) exp(-tau H); minimum H(p)/p; no grid or timestep",
+    "axis_26": {
+      "speed_pc_myr": 205.3293045582789,
+      "kappa_per_pc": 2.27753726816526,
+      "causal_bound_pc_myr": 278.72853960270817,
+      "angular_model": "26 directions"
+    },
+    "face_diagonal_26": {
+      "speed_pc_myr": 204.77267851464694,
+      "kappa_per_pc": 2.331695290043889,
+      "causal_bound_pc_myr": 278.72853960270817,
+      "angular_model": "26 directions"
+    },
+    "body_diagonal_26": {
+      "speed_pc_myr": 204.41403877943952,
+      "kappa_per_pc": 2.3694836518326823,
+      "causal_bound_pc_myr": 278.72853960270817,
+      "angular_model": "26 directions"
+    },
+    "continuous_shell": {
+      "speed_pc_myr": 203.92472981358597,
+      "kappa_per_pc": 2.4303493806915006,
+      "causal_bound_pc_myr": 278.72853960270817,
+      "angular_model": "continuous spherical shell"
+    }
+  },
+  "spatial_3d": {
+    "kind": "3D compact seed, homogeneous medium, radius 400 pc, same 3.2 kpc periodic cube; numerical benchmark, not Galactic assumptions",
+    "rows": [
+      {
+        "cell_pc": 100,
+        "voxels": 32768,
+        "time_myr": 2,
+        "expected_occupied": 99634.24458994635,
+        "elapsed_s": 0.44302639993838966,
+        "relative_L1_to_next_mesh": 0.03435077518224716,
+        "relative_total_difference_to_next_mesh": 0.00036698502436536586
+      },
+      {
+        "cell_pc": 50,
+        "voxels": 262144,
+        "time_myr": 2,
+        "expected_occupied": 99597.69372788689,
+        "elapsed_s": 3.0353025998920202,
+        "relative_L1_to_next_mesh": 0.00975788477808237,
+        "relative_total_difference_to_next_mesh": 0.00019615223982877257
+      },
+      {
+        "cell_pc": 25,
+        "voxels": 2097152,
+        "time_myr": 2,
+        "expected_occupied": 99578.16124851996,
+        "elapsed_s": 22.19491680013016
+      }
+    ]
+  },
+  "benchmark": {
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "voxels": 16777216,
+    "internal_substeps": 19,
+    "median_output_step_ms": 901.9226999953389,
+    "internal_dt_myr": 0.0005263157894736842
+  },
+  "acceptance": {
+    "homogeneous_criticality_mesh_independent": true,
+    "temporal_reference_relative_error_below_1e_4": true,
+    "coarse_galactic_fronts_validated": false,
+    "empirical_parameters_calibrated": false,
+    "resolved_planar_speed_change_below_0_1_percent": true,
+    "resolved_planar_speed_within_1_percent_of_linear_prediction": true,
+    "resolved_3d_L1_change_below_1_5_percent": true
+  },
+  "source_sha256": {
+    "galaxyspread/config.py": "ae386bbae60fc33d78ceb4c6ad67c4505d1733612ee8b9f680563a233af54c1f",
+    "galaxyspread/dispersal.py": "a5ddca0bb57645ac6b054cfd8757fe6877382e696b9b13a5b5150d4eae0944d4",
+    "galaxyspread/renewal.py": "34e3cb96d330a34e225dfc417f4fcdf10d64de8f5a8d19a4dce9b91f41d1f3d8",
+    "galaxyspread/kernels.py": "e910c9080bbe354e675ff4df4bf99860146b43fe443ecb9b64327b700591630a",
+    "galaxyspread/engine.py": "26704e92707aefd099ae3180408867f69f75ae1ec1b5707a0db5a3d6ffd1fa0b",
+    "galaxyspread/validation.py": "35a32db21b278b3381b7f8af9899d1091cee856cab764f4323f866234e689c5c",
+    "scripts/validate_numerics.py": "84a1b0e16dda264f3082a61905befd9f8d0fe4a6c7f2df06e629e64e1e018ea8"
+  }
+}

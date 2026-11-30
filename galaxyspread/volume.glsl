@@ -43,6 +43,9 @@ void main() {
             // overwritten by green merely because some activity remains.
             vec3 visited = active>=abandoned ? vec3(0.10,1.0,0.48) : vec3(1.0,0.10,0.62);
             color=mix(vec3(0.19,0.32,0.53),visited,pow(clamp(s.a,0,1),0.25));
+            // Keep the unvisited foreground transparent enough to inspect
+            // an interior front in a resolved local 3D window.
+            d *= 0.025 + 0.975*sqrt(clamp(s.a,0,1));
         } else if (mode==1) {
             color=mix(vec3(0.92,0.28,0.15),vec3(0.22,0.76,0.98),s.b);
         } else if (mode==2) {

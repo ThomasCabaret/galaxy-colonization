@@ -1,0 +1,71 @@
+{
+  "review_date": "2026-11-30",
+  "scope": "Numerical reformulation and limits of coarse colonization fronts. Mathematical analogues do not calibrate extraterrestrial behavior. The implemented renewal/FV solver is our own approximation; none of these papers proves its coarse-grid validity.",
+  "references": [
+    {
+      "id": "leng-2020",
+      "title": "Asymptotically compatible reproducing kernel collocation and meshfree integration for nonlocal diffusion",
+      "authors": "Yu Leng, Xiaochuan Tian, Nathaniel Trask, John T. Foster",
+      "year": 2020,
+      "status": "arXiv v3, 25 August 2020",
+      "url": "https://arxiv.org/abs/1907.12031v3",
+      "pdf_urls": ["https://arxiv.org/pdf/1907.12031v3"],
+      "relevance": "Consistent nonlocal quadrature, polynomial reproduction and local limits; motivates checking physical moments. We do not implement their reproducing-kernel solver or transfer its convergence theorem."
+    },
+    {
+      "id": "vergni-2019",
+      "title": "Reaction fronts in persistent random walks with demographic stochasticity",
+      "authors": "Davide Vergni, Stefano Berti, Angelo Vulpiani, Massimo Cencini",
+      "year": 2019,
+      "status": "Physical Review E 99, 012404; preprint 2018",
+      "doi": "10.1103/PhysRevE.99.012404",
+      "url": "https://arxiv.org/abs/1809.06137",
+      "pdf_urls": ["https://arxiv.org/pdf/1809.06137v1"],
+      "relevance": "Finite propagation and finite-population corrections to continuum fronts. A density cutoff is a physical modeling choice, not a harmless numerical fix. Our mean-field reference does not predict individual extinction."
+    },
+    {
+      "id": "bani-yaghoub-2020",
+      "title": "Delay-induced instabilities of stationary solutions in a single species nonlocal hyperbolic-parabolic population model",
+      "authors": "Majid Bani-Yaghoub, Chunhua Ou, Guangming Yao",
+      "year": 2020,
+      "status": "DCDS-S 13(9), 2509-2535; online December 2019",
+      "doi": "10.3934/dcdss.2020195",
+      "url": "https://www.aimsciences.org/article/doi/10.3934/dcdss.2020195",
+      "pdf_urls": ["https://www.math.mun.ca/~ou/6_MBani-Hyperbolic-ParabolicR8-galley.pdf", "https://www.math.mun.ca/ou/6_MBani-Hyperbolic-ParabolicR8-galley.pdf"],
+      "relevance": "Separates maturation and dispersal delays in nonlocal populations. Our finite-shell renewal equation differs; the article establishes no Galactic parameter values."
+    },
+    {
+      "id": "lebedev-1976",
+      "title": "Quadratures on a sphere",
+      "authors": "V. I. Lebedev",
+      "year": 1976,
+      "status": "USSR Computational Mathematics and Mathematical Physics 16(2), 10-24",
+      "doi": "10.1016/0041-5553(76)90100-2",
+      "url": "https://www.mathnet.ru/eng/zvmmf6092",
+      "pdf_urls": [],
+      "relevance": "Spherical angular quadrature. The 26-node weights used in code are independently checked against exact second, fourth, sixth and mixed spherical moments; low-order isotropy does not prove isotropic front propagation."
+    },
+    {
+      "id": "hivert-2018",
+      "title": "An asymptotic preserving scheme for front propagation in a kinetic reaction-transport equation",
+      "authors": "Hélène Hivert",
+      "year": 2018,
+      "status": "Journal of Computational Physics; arXiv preprint 2017",
+      "doi": "10.1016/j.jcp.2018.04.036",
+      "url": "https://arxiv.org/abs/1705.06054",
+      "pdf_urls": ["https://arxiv.org/pdf/1705.06054v1"],
+      "relevance": "A micro-macro Hopf-Cole scheme that preserves the sharp-interface Hamilton-Jacobi limit. Strong candidate for future coarse-grid kinetics; its 1D BGK equation differs from our delayed renewal model, so its method and theorem cannot simply be claimed for our CUDA code."
+    },
+    {
+      "id": "mendez-2004",
+      "title": "Front propagation in reaction-dispersal models with finite jump speed",
+      "authors": "Vicenç Méndez, Daniel Campos, Sergei Fedotov",
+      "year": 2004,
+      "status": "Physical Review E 70, 036121",
+      "doi": "10.1103/PhysRevE.70.036121",
+      "url": "https://doi.org/10.1103/PhysRevE.70.036121",
+      "pdf_urls": ["https://ddd.uab.cat/pub/artpub/2004/118202/phyreve_a2004m9v70n3p036121.pdf"],
+      "relevance": "Hamilton-Jacobi method for finite-speed reaction-dispersal fronts from compact initial data with concave growth. Candidate basis for a future validated subgrid front model; not yet implemented in the heterogeneous Galactic simulator."
+    }
+  ]
+}

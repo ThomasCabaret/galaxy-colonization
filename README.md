@@ -1,66 +1,68 @@
 # GalaxySpread
 
-Un laboratoire local pour explorer la colonisation de la Voie lactée dans le contexte du paradoxe de Fermi : régions jamais visitées, occupation intermittente, extinction, recolonisation et épuisement de ressources.
+Un laboratoire local pour explorer la colonisation de la Voie lactée et les mécanismes du paradoxe de Fermi : propagation, ressources, perte d'occupation productive et recolonisation.
+
+**Version 0.2 : refonte numérique.** Un seul budget de départs, une dispersion en unités physiques et un délai explicite remplacent les relais dépendant du voxel. Le moteur actuel calcule des densités moyennes déterministes. Les tests temporels et les fronts résolus convergent ; les fronts galactiques à 50–400 pc restent sous-résolus pour des sauts de quelques parsecs et sont signalés comme exploratoires. Les résultats, y compris les échecs, figurent dans [docs/NUMERICS.md](docs/NUMERICS.md). Les valeurs physiques ne sont pas encore recalibrées.
 
 ## Lancer
 
-Double-cliquer sur **`start.bat`**. **`demo.bat`** ouvre la démo enregistrée ; elle peut être recalculée si elle est absente.
+Double-cliquer sur **`start.bat`**, ou :
 
 ```powershell
 python -m galaxyspread gui
-python -m galaxyspread gui --replay outputs/demo.replay.npz
+python -m galaxyspread gui --config examples/local-resolved.json
 ```
 
-Choisir un scénario, ajuster ses paramètres, puis **Nouvelle simulation** et **Démarrer**. Les changements de paramètres créent une nouvelle expérience ; ils ne modifient pas silencieusement le passé. Glisser dans la vue pour tourner, utiliser la molette pour zoomer jusque dans le volume. Le clic droit ou Maj+glisser déplace le cadrage. Le sélecteur **Galaxie / Terre-Soleil / Origine** permet de changer la cible ou de retrouver la vue d'ensemble. Vues de dessus/tranche, coupe verticale, modes occupation/ressources/visites/densité, épaisseur physique ou grossissement visuel ×4.
+Le bouton **Laboratoire local · maille 0,5 pc** crée une fenêtre de 64 pc autour du Soleil, avec les mêmes données de densité galactique et **2 097 152 cellules**. Elle représente les sauts de 10 a.l. par plusieurs voxels. Ses frontières ouvertes limitent la durée utile. Les réglages ci-dessous s'appliquent à une nouvelle expérience ; ils ne modifient pas le passé.
 
-**F11**, le bouton **Vue**, ou un double-clic dans le rendu agrandit la vue en plein écran avec les commandes de lecture. **Échap** ou F11 revient à l'interface complète. Les textes sont affichés par une couche Qt séparée du rendu OpenGL.
+La grille galactique historique contient **512×512×64 = 16 777 216 voxels** de 100 pc, dans une boîte de 51,2×51,2×6,4 kpc. La sélection très fine à 50 pc contient 134 millions de voxels et exige beaucoup plus de mémoire GPU ; elle ne suffit pas à résoudre directement des sauts de 3 pc. Un contrôle mémoire précède l'allocation.
 
-La grille fine contient **512 × 512 × 64 = 16 777 216 voxels** de **100 pc**, dans une boîte de 51,2 × 51,2 × 6,4 kpc. Les modes rapides conservent ce volume avec une résolution moindre. La galaxie ne remplit pas uniformément la boîte.
+## Vue et métriques
 
-**Vert** : occupation actuelle. **Magenta** : extinction/abandon. **Bleu-gris** : régions jamais visitées. Dans une région partiellement visitée, la teinte indique l'état majoritaire parmi les systèmes visités ; son intensité dépend de la fraction déjà visitée. Une petite population active ne masque donc plus une majorité de systèmes abandonnés. Les pourcentages sont pondérés par le nombre de systèmes exploitables, et non par le volume vide entre les étoiles.
+- Glisser pour tourner ; molette pour zoomer jusque dans le volume ; clic droit ou Maj+glisser pour déplacer le cadrage. **Galaxie / Terre-Soleil / Origine** choisit la cible. Vues de dessus/tranche, coupe Z et épaisseur visuelle ×4.
+- **F11**, bouton Vue ou double-clic : rendu agrandi avec commandes de lecture ; **Échap** : retour. Les annotations sont des widgets Qt séparés de l'OpenGL. L'alerte de sous-résolution reste visible en mode agrandi.
+- **Vert** : occupation productive moyenne ; **magenta** : fraction visitée devenue inactive ; **bleu-gris** : fraction jamais productive. La teinte indique l'état majoritaire parmi les systèmes déjà productifs. Le premier plan inoccupé reste transparent pour inspecter les fenêtres locales.
+- Courbes : occupation globale, distance terrestre au **front de densité attendu**, densité dans une sphère terrestre de 100 a.l. de diamètre. Le front est défini par un seuil physique configurable, jamais utilisé pour annuler la dynamique. Il ne localise pas une colonie individuelle. La bande de distance reflète la taille des cellules ; le comptage local est une intégration de densité par quadrature.
 
-Le sélecteur au-dessus des courbes propose l'occupation globale, la **distance de la colonie la plus proche de la Terre**, et la **densité dans une sphère de 100 a.l. de diamètre**. La distance est une bande de valeurs possibles à la résolution des voxels, pas une position stellaire précise. Le voisinage de 100 a.l. étant plus petit qu'un voxel, sa densité et son nombre de colonies sont des estimations sous l'hypothèse de répartition uniforme dans chaque voxel. Ces métriques sont calculées sur la grille de simulation et conservées dans les nouveaux replays. Les anciens replays restent lisibles ; leurs courbes terrestres absentes sont signalées. `demo.bat` et le bouton Démo préfèrent la démo actualisée `outputs/demo-earth.replay.npz` lorsqu'elle est présente.
+Les effectifs 0.2 sont des espérances de champ moyen : ce moteur ne fournit pas de probabilité d'extinction d'un fondateur ou de visite individuelle de la Terre. `resource_seed` règle les ressources ; l'ancien `seed` est conservé pour la lecture des configurations historiques.
 
-## Installation
+## Calculs et vérification
 
-Cette version utilise Python 3.11/3.12, NumPy, Numba CUDA, PySide6 et ModernGL. Elle nécessite un GPU NVIDIA avec pilote et toolkit CUDA compatibles, et OpenGL 3.3 pour l'affichage. Elle a été exécutée sur la RTX 4060 Laptop 8 Go de cette machine ; les bibliothèques et le toolkit y étaient déjà présents. Il n'y a pas encore de moteur CPU de secours.
+```powershell
+python -m galaxyspread batch --config examples/local-resolved.json --require-resolved --steps 20 --output outputs/local-resolved.replay.npz
+python -m galaxyspread gui --replay outputs/local-resolved.replay.npz
+python scripts/validate_numerics.py --benchmark
+python -m pytest -q
+python scripts/compare.py --config examples/local-resolved.json --steps 20 --seeds 2
+```
 
-Sur une autre installation disposant déjà de CUDA :
+Le replay local couvre 100 000 ans. **Pas affiché** règle l'intervalle de sortie ; le solveur choisit automatiquement ses sous-pas selon les taux physiques et le délai. `solver_tolerance` permet d'en vérifier la convergence.
+
+`--require-resolved` refuse un batch si le saut physique n'est pas représenté par au moins quatre cellules. C'est un premier filtre, pas une preuve universelle de précision. Le script de comparaison refuse les mailles grossières sauf `--allow-underresolved` explicite ; ses graines changent la géographie, pas la démographie. Les noms historiques des presets ne garantissent aucun régime dans le nouveau modèle.
+
+La 0.2 a été vérifiée sur une RTX 4060 Laptop 8 Go. Le début d'expansion galactique coûte environ 0,9 s par intervalle affiché de 0,01 Ma, avec 19 sous-pas, sur 16,8 millions de cellules. Ce coût augmente quand davantage de cellules émettent. Les anciens 60 ms/pas correspondaient à un autre modèle.
+
+## Fichiers et anciens résultats
+
+- **Replay** : volumes réduits, statistiques calculées sur la grille entière et historique ; enregistrement borné à 96 volumes avec espacement progressif. La barre temporelle parcourt le passé.
+- **Checkpoint** : état complet, horloge interne et historique des missions pour reprendre le calcul. Mettre en pause et revenir au direct avant l'enregistrement. Les checkpoints 0.1 sont incompatibles avec la 0.2.
+- **JSON** : configuration complète importable/exportable, y compris les paramètres absents du panneau. Le bouton local fonctionne aussi depuis un paquet Python installé.
+
+Les replays 0.1 restent consultables et affichent leur statut historique. Leur ancienne distance désignait un encadrement de la colonie la plus proche, avec positions sous-voxel inconnues. Leurs pourcentages ne valident pas la 0.2. `demo.bat` et le bouton Démo donnent toujours accès à ces anciennes démos locales lorsqu'elles existent.
+
+Les sorties volumineuses, checkpoints et PDF restent dans `outputs/` et `research/papers/`, exclus de Git. Les rapports légers, références et hashes sont versionnés.
+
+## Installation et organisation
+
+Python 3.11/3.12, NumPy, Numba CUDA, PySide6, ModernGL ; GPU NVIDIA avec pilote/toolkit compatibles et OpenGL 3.3. Aucun catalogue volumineux ni service externe à l'exécution. Pas encore de moteur CPU de secours.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
 ```
 
-Les lanceurs utilisent `.venv` si elle existe. Aucun compte, serveur web, service externe ni catalogue stellaire volumineux n'est nécessaire à l'exécution.
+Les lanceurs préfèrent `.venv` si elle existe. Le calcul CUDA est dans un thread indépendant du rendu Qt/OpenGL.
 
-## Enregistrer et reprendre
+`config.py` : configuration ; `data/milky_way.json` : profils sourcés ; `kernels.py` : initialisation/réductions ; `dispersal.py` : noyaux et contrôle temporel ; `renewal.py` : flux et renouvellement CUDA ; `validation.py` : références synthétiques ; `engine.py` : moteur/enregistrements ; `viewer.py` / `volume.glsl` : rendu ; `ui.py` : interface.
 
-- **Replay** : enregistrement visuel réduit, transportable, avec les statistiques calculées sur toute la grille. Déplacer la barre temporelle pour explorer le passé. **Direct** retourne au calcul courant ; un replay ouvert depuis un fichier ne peut pas être transformé en état complet.
-- **Checkpoint** : état complet du moteur et graine/numéro de pas pour reprendre exactement, sur le même environnement de calcul. Mettre en pause et revenir au direct avant de l'enregistrer.
-- **Configuration JSON** : paramètres complets exportables, y compris ceux qui ne sont pas exposés dans le panneau. Voir `examples/`.
-- L'enregistrement visuel est limité à 96 volumes et s'espace progressivement pour conserver une histoire longue. Les détails d'un système individuel ne sont pas enregistrés ni simulés.
-
-## Exécution sans interface
-
-```powershell
-python -m galaxyspread batch --config examples/expansion.json --steps 3000 --output outputs/expansion.replay.npz
-python -m galaxyspread batch --demo
-python -m galaxyspread batch --steps 100 --output outputs/benchmark.replay.npz
-python -m pytest -q
-python scripts/compare.py --steps 6000 --seeds 2
-```
-
-Chaque batch produit un replay et un rapport JSON avec configuration, matériel, temps et statistiques. La démo est un scénario illustratif à **262 144 voxels**, avec 64 systèmes déjà implantés et une portée de 30 a.l. ; ces choix figurent dans son rapport. Ce n'est pas une prédiction ni le réglage par défaut de la grille fine.
-
-`scripts/compare.py` compare les quatre scénarios à résolution et durée identiques, avec plusieurs graines ; il produit un CSV et un manifeste JSON des configurations. Deux graines servent seulement à un contrôle initial, pas à estimer une probabilité fiable.
-
-## Organisation
-
-`config.py` : contrat de configuration ; `data/milky_way.json` : profils sourcés ; `kernels.py` : lois locales CUDA ; `engine.py` : moteur indépendant et enregistrements ; `viewer.py` / `volume.glsl` : rendu ; `ui.py` : commandes et affichage. Le calcul est dans un thread dédié ; le rendu peut utiliser le GPU graphique intégré pendant que CUDA utilise la RTX.
-
-Les hypothèses, équations et limites sont décrites dans [docs/MODEL.md](docs/MODEL.md). L'état du projet et les prochains travaux figurent dans [PROJECT_STATE.md](PROJECT_STATE.md).
-
-La [critique du modèle](docs/MODEL_REVIEW.md) documente les biais numériques et les hypothèses prioritaires à revoir. La [bibliothèque de recherche](research/README.md) conserve les références, les hashes des articles téléchargés localement et les diagnostics reproductibles. Le cache PDF est exclu de Git.
-
-**Le prototype permet d'explorer des mécanismes conditionnels. Une portion vide aujourd'hui ne signifie pas qu'elle n'a jamais été visitée. La calibration entre étoiles individuelles et voxels reste à faire avant toute conclusion quantitative sur le paradoxe de Fermi.**
+Voir [le modèle et ses limites](docs/MODEL.md), [la vérification numérique](docs/NUMERICS.md), [l'audit historique](docs/MODEL_REVIEW.md), [la bibliothèque scientifique](research/README.md) et [l'état du projet](PROJECT_STATE.md).

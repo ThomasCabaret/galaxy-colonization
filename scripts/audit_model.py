@@ -20,6 +20,9 @@ sys.path.insert(0,str(ROOT))
 from galaxyspread.config import Config
 from galaxyspread.engine import Engine, MODEL_VERSION, milky_way_parameters
 
+if MODEL_VERSION != "mesoscopic-relay-0.1":
+    raise SystemExit("Audit historique 0.1 : consulter research/audit-results.json ou exécuter ce script au commit 185d27d. Pour le moteur actuel : python scripts/validate_numerics.py")
+
 
 def mean_field_equilibrium(cycle,crossing,quality,lifetime,depletion,recovery,dt,cutoff):
     """Positive fixed point of the homogeneous production mean map.

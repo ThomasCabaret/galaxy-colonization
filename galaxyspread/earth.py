@@ -32,7 +32,7 @@ def neighbourhood_weights(config):
     points=np.stack((x,y,z),axis=-1).reshape(-1,3)+SOLAR_POSITION_PC
     weights=np.broadcast_to(wr[:,None,None]*wm[None,:,None]*2*math.pi/80,x.shape).ravel()
     dims=np.array([config.nx,config.ny,config.nz])
-    cells=np.floor(points/config.cell_pc+dims/2).astype(np.int64)
+    cells=np.floor((points-np.array(config.center_pc))/config.cell_pc+dims/2).astype(np.int64)
     mask=np.all((cells>=0)&(cells<dims),axis=1)
     cells=cells[mask]
     linear=cells[:,0]+config.nx*(cells[:,1]+config.ny*cells[:,2])
@@ -48,7 +48,7 @@ def distance_bounds_for_voxels(indices, config):
         return None,None
     xyz=np.stack((indices%config.nx,(indices//config.nx)%config.ny,
                   indices//(config.nx*config.ny)),axis=-1)
-    centres=(xyz+.5-np.array([config.nx,config.ny,config.nz])/2)*config.cell_pc
+    centres=(xyz+.5-np.array([config.nx,config.ny,config.nz])/2)*config.cell_pc+np.array(config.center_pc)
     delta=np.abs(centres-SOLAR_POSITION_PC)
     near=np.linalg.norm(np.maximum(0,delta-config.cell_pc/2),axis=1).min()
     far=np.linalg.norm(delta+config.cell_pc/2,axis=1).min()

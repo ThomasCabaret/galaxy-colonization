@@ -30,8 +30,8 @@ def test_gpu_distance_bounds_match_box_geometry_and_extinction_is_missing():
     state=engine.state.copy_to_host()
     state[:,0]=0
     state[:,2]=0
-    state[0,0]=1
-    state[0,2]=1
+    state[0,0]=432  # Above the physical density threshold, independent of h.
+    state[0,2]=432
     engine.state.copy_to_device(state)
     metrics=engine.metrics()
     low,high=distance_bounds_for_voxels([0],c)

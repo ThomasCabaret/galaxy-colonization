@@ -1,5 +1,9 @@
 # Littérature et critique du modèle
 
+La refonte 0.2 est décrite dans [docs/NUMERICS.md](../docs/NUMERICS.md). Ses références mathématiques complémentaires sont dans [numerical-references.json](numerical-references.json) ; ses résultats et échecs de convergence dans [numerics-0.2.json](numerics-0.2.json). Les références ci-dessous concernent l'audit historique 0.1.
+
+La bibliothèque comprend maintenant **18 références et 15 PDF locaux, environ 20,1 Mo**. Leng et al., Vergni et al., Méndez et al. et Hivert complètent les téléchargements de l'audit initial. Les autres références restent retrouvables par leurs liens et DOI ; les erreurs de récupération sont conservées dans le manifeste.
+
 Revue ciblée du 30 novembre 2026, sur le modèle au commit `170f739`. L'objectif est de distinguer paramètres astronomiques contraints, hypothèses de civilisation et effets de discrétisation. Il ne s'agit pas d'une revue systématique exhaustive ni d'une validation du modèle.
 
 - [Critique et priorités](../docs/MODEL_REVIEW.md) : conclusions, réglages et critères proposés avant la prochaine refonte.
@@ -13,8 +17,8 @@ Les PDF sont conservés **localement** dans `research/papers/`, exclu de Git. Le
 
 ```powershell
 python scripts/fetch_papers.py --as-of 2026-11-30
-python scripts/audit_model.py
-python scripts/audit_model.py --analytic-only --output outputs/audit-analytic.json
+python scripts/validate_numerics.py --benchmark
+# Audit historique : exécuter scripts/audit_model.py au commit 185d27d.
 ```
 
 Le téléchargement est plafonné à 15 Mo par article et 50 Mo au total. Il vérifie l'en-tête PDF, conserve les erreurs pour les documents inaccessibles et ne remplace pas les références absentes par des résumés secondaires. Certaines URL arXiv non versionnées correspondent à la version accessible à la date d'acquisition ; les hashes identifient les exemplaires conservés.

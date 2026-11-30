@@ -20,7 +20,9 @@ def main():
     args=parser.parse_args()
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}",args.as_of):
         parser.error("Date ISO attendue")
-    refs=json.loads((ROOT/"research/references.json").read_text(encoding="utf-8"))["references"]
+    refs=[]
+    for catalog in sorted((ROOT/"research").glob("*references.json")):
+        refs.extend(json.loads(catalog.read_text(encoding="utf-8"))["references"])
     directory=ROOT/"research/papers"
     directory.mkdir(parents=True,exist_ok=True)
     report_path=ROOT/"research/downloads.json"

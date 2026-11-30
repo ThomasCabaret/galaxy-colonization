@@ -1,5 +1,7 @@
 # Critique du modèle et priorités de calibration
 
+**Archive du modèle 0.1.** La refonte 0.2 et ses résultats de convergence, ainsi que les fronts grossiers encore non validés, sont décrits dans [NUMERICS.md](NUMERICS.md) et [MODEL.md](MODEL.md). Pour reproduire cet ancien audit, utiliser le commit `185d27d` ; le script refuse de le mesurer silencieusement avec les nouvelles équations.
+
 Revue ciblée du **30 novembre 2026**, sur le moteur au commit **`170f739`**. Les lois et les valeurs du simulateur n'ont pas été modifiées pendant cet audit. Les diagnostics sont reproductibles avec [scripts/audit_model.py](../scripts/audit_model.py) ; leurs valeurs, conditions et hashes figurent dans [audit-results.json](../research/audit-results.json). Les références et les exemplaires téléchargés sont décrits dans [research/README.md](../research/README.md).
 
 ## Conclusion

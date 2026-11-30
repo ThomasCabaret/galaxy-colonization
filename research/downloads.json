@@ -131,5 +131,68 @@
     "bytes": 1296312,
     "sha256": "dfd8240a879a85355019535483762e600316657ac96b4e8376d44a4b0fc8677c",
     "pages": 14
+  },
+  {
+    "id": "leng-2020",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/1907.12031v3",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/1907.12031v3",
+    "local_path": "research/papers/leng-2020.pdf",
+    "bytes": 809288,
+    "sha256": "b4fc85851d3cbf82eeb93549b9a5cc8fa8b916cd294d38fe27ae0294f564d604",
+    "pages": 31
+  },
+  {
+    "id": "vergni-2019",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/1809.06137",
+    "status": "downloaded",
+    "download_url": "https://arxiv.org/pdf/1809.06137v1",
+    "local_path": "research/papers/vergni-2019.pdf",
+    "bytes": 368449,
+    "sha256": "eb7805f2271978b7bf5c496e63859dfe4da02397772530e676e44cc5d343300b",
+    "pages": 11
+  },
+  {
+    "id": "bani-yaghoub-2020",
+    "as_of": "2026-11-30",
+    "reference_url": "https://www.aimsciences.org/article/doi/10.3934/dcdss.2020195",
+    "status": "reference_only",
+    "errors": [
+      {
+        "url": "https://www.math.mun.ca/~ou/6_MBani-Hyperbolic-ParabolicR8-galley.pdf",
+        "error": "curl: (28) Failed to connect to www.math.mun.ca:443 after 21562 ms: Could not connect to server"
+      }
+    ]
+  },
+  {
+    "id": "lebedev-1976",
+    "as_of": "2026-11-30",
+    "reference_url": "https://www.mathnet.ru/eng/zvmmf6092",
+    "status": "reference_only",
+    "errors": []
+  },
+  {
+    "id": "mendez-2004",
+    "as_of": "2026-11-30",
+    "reference_url": "https://doi.org/10.1103/PhysRevE.70.036121",
+    "status": "downloaded",
+    "download_url": "https://ddd.uab.cat/pub/artpub/2004/118202/phyreve_a2004m9v70n3p036121.pdf",
+    "local_path": "research/papers/mendez-2004.pdf",
+    "bytes": 85827,
+    "sha256": "d414a73c0668c177f4fc8c20bc2fcc0246f6150ab1c33ee82dfb9e2cf55948f8",
+    "pages": 7
+  },
+  {
+    "id": "hivert-2018",
+    "as_of": "2026-11-30",
+    "reference_url": "https://arxiv.org/abs/1705.06054",
+    "status": "downloaded",
+    "local_path": "research/papers/hivert-2018.pdf",
+    "bytes": 2201230,
+    "sha256": "3644da4e3faebf321f237456a6f23a269855c716ed528acd95dafe4a32e2523e",
+    "download_url": "https://arxiv.org/pdf/1705.06054v1",
+    "pages": 28
   }
 ]

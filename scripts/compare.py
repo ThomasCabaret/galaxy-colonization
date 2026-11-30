@@ -19,12 +19,17 @@ def main():
     parser.add_argument("--steps",type=int,default=2000)
     parser.add_argument("--seeds",type=int,default=4)
     parser.add_argument("--output",default="outputs/comparison.csv")
+    parser.add_argument("--config",help="Configuration physique de base, par exemple examples/local-resolved.json")
+    parser.add_argument("--allow-underresolved",action="store_true",help="Exploration uniquement ; ne produit pas une étude convergée")
     args=parser.parse_args()
     if args.steps<1 or args.seeds<1:
         parser.error("steps et seeds doivent être strictement positifs")
+    base=Config.load(args.config) if args.config else replace(Config(),nx=128,ny=128,nz=16,cell_pc=400,dt_myr=.05,range_ly=30,initial_systems=64)
+    if base.range_ly/3.26156378 < 4*base.cell_pc and not args.allow_underresolved:
+        parser.error("Noyau physique sous-résolu. Fournir --config examples/local-resolved.json, ou --allow-underresolved pour une exploration explicitement non quantitative.")
     path=Path(args.output)
     path.parent.mkdir(parents=True,exist_ok=True)
-    columns=["scenario","seed","time_myr","occupied_fraction","ever_fraction",
+    columns=["scenario","resource_seed","time_myr","occupied_fraction","ever_fraction",
              "resource_fraction","solar_occupied_fraction","solar_ever_fraction","occupied_patches"]
     manifest=[]
     with path.open("w",newline="",encoding="utf-8") as stream:
@@ -32,13 +37,12 @@ def main():
         writer.writeheader()
         for name, settings in PRESETS.items():
             for seed in range(args.seeds):
-                config=replace(Config(),nx=128,ny=128,nz=16,cell_pc=400,dt_myr=.05,
-                               range_ly=30,seed=seed,initial_systems=64,**settings)
+                config=replace(base,resource_seed=seed,**settings)
                 engine=Engine(config)
                 manifest.append(dict(scenario=name,config=config.to_dict()))
                 engine.step(args.steps)
                 m=engine.metrics()
-                writer.writerow(dict(scenario=name,seed=seed,**{k:m[k] for k in columns[2:]}))
+                writer.writerow(dict(scenario=name,resource_seed=seed,**{k:m[k] for k in columns[2:]}))
                 stream.flush()
                 print(f"{name}, graine {seed}: {m['occupied_fraction']:.2%} occupés, {m['ever_fraction']:.2%} visités",flush=True)
                 del engine
