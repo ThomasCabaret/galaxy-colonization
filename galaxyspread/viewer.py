@@ -2,174 +2,313 @@ import math
 from pathlib import Path
 import numpy as np
 import moderngl
-from PySide6.QtCore import Qt, QPointF
+from PySide6.QtCore import Qt, QPointF, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPainterPath
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QWidget, QLabel
+
+from .camera import Camera
 
 
-class VolumeView(QOpenGLWidget):
-    def __init__(self):
-        super().__init__()
-        self.setMinimumSize(460, 300)
-        self.yaw = -0.65
-        self.pitch = 0.85
-        self.distance = 2.5
-        self.mode = 0
-        self.exposure = 1.8
-        self.thickness = 1.0
-        self.slice_limit = 1.0
-        self.config = None
-        self.pending = None
-        self.last_pos = None
-        self.error = ""
-        self.ctx = None
-        self.texture = None
+class VolumeCanvas(QOpenGLWidget):
+    """OpenGL only. Text is composed by normal Qt widgets in a sibling layer."""
+    def __init__(self, owner):
+        super().__init__(owner)
+        self.owner=owner
+        self.ctx=None
+        self.texture=None
+        self.error=""
+        self.setFocusPolicy(Qt.StrongFocus)
 
     def initializeGL(self):
         try:
-            self.ctx = moderngl.create_context(require=330)
-            self.program = self.ctx.program(
+            self.ctx=moderngl.create_context(require=330)
+            self.program=self.ctx.program(
                 vertex_shader="""#version 330
                 out vec2 uv;
                 void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
                 uv=p; gl_Position=vec4(p*2.0-1.0,0,1); }""",
                 fragment_shader=(Path(__file__).parent/"volume.glsl").read_text(encoding="utf-8"))
-            self.vao = self.ctx.vertex_array(self.program, [])
-            self.program["volume"] = 0
-            self.renderer = self.ctx.info["GL_RENDERER"]
+            self.vao=self.ctx.vertex_array(self.program,[])
+            self.program["volume"]=0
         except Exception as error:
-            self.error = str(error)
-
-    def show_frame(self, frame, config):
-        self.pending = frame.volume
-        self.config = config
-        self.update()
+            self.error=str(error)
+            self.owner.overlay.refresh()
 
     def paintGL(self):
-        if self.ctx is not None and not self.error:
-            try:
-                # Qt owns the framebuffer; never render into framebuffer 0.
-                self.ctx.detect_framebuffer(self.defaultFramebufferObject()).use()
-                self.ctx.viewport = (0, 0, int(self.width()*self.devicePixelRatioF()), int(self.height()*self.devicePixelRatioF()))
-                self.ctx.clear(0.018, 0.027, 0.046)
-                if self.pending is not None:
-                    data = self.pending
-                    size = (data.shape[2], data.shape[1], data.shape[0])
-                    if self.texture is None or self.texture.size != size:
-                        if self.texture is not None:
-                            self.texture.release()
-                        self.texture = self.ctx.texture3d(size, 4, dtype="f2")
-                        self.texture.filter = (moderngl.LINEAR, moderngl.LINEAR)
-                        self.texture.repeat_x = self.texture.repeat_y = self.texture.repeat_z = False
-                    self.texture.write(data.tobytes())
-                    self.pending = None
-                if self.texture is not None and self.config is not None:
-                    c = self.config
-                    self.texture.use(0)
-                    self.program["resolution"] = self.ctx.viewport[2:]
-                    self.program["eye"] = (self.distance*math.cos(self.pitch)*math.cos(self.yaw),
-                                           self.distance*math.cos(self.pitch)*math.sin(self.yaw),
-                                           self.distance*math.sin(self.pitch))
-                    self.program["box_size"] = (1, c.ny/c.nx, c.nz/c.nx*self.thickness)
-                    self.program["mode"] = self.mode
-                    self.program["exposure"] = self.exposure
-                    self.program["density_norm"] = max(1.0, 0.05*c.cell_pc**3)
-                    self.program["slice_limit"] = self.slice_limit
-                    self.vao.render(moderngl.TRIANGLES, vertices=3)
-            except Exception as error:
-                self.error = str(error)
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
-        painter.setPen(QColor("#8494a7"))
-        painter.drawText(24, 30, "VOIE LACTÉE  /  VOLUME STELLAIRE")
-        painter.drawText(24, self.height()-22, "Glisser : orbite   ·   Molette : zoom")
-        if self.config:
-            c = self.config
-            painter.drawText(self.width()-265, self.height()-22,
-                             f"{c.nx*c.cell_pc/1000:g} × {c.ny*c.cell_pc/1000:g} × {c.nz*c.cell_pc/1000:g} kpc")
-            eye=np.array([self.distance*math.cos(self.pitch)*math.cos(self.yaw),
-                          self.distance*math.cos(self.pitch)*math.sin(self.yaw),
-                          self.distance*math.sin(self.pitch)])
-            forward=-eye/np.linalg.norm(eye)
-            right=np.cross(forward,np.array([0,0,1]))
-            right/=np.linalg.norm(right)
-            up=np.cross(right,forward)
-            angle=math.radians(c.origin_angle_deg)
-            scale=2/(c.nx*c.cell_pc)
-            points=[("Origine",np.array([c.origin_radius_pc*math.cos(angle)*scale,
-                                         c.origin_radius_pc*math.sin(angle)*scale,0]),"#f1bf78")]
-            if c.nx*c.cell_pc/2>8200:
-                points.append(("Soleil",np.array([8200*scale,0,0]),"#d6e7f7"))
-            if self.slice_limit>=.5:
-                for name,position,color in points:
-                    q=position-eye
-                    depth=np.dot(q,forward)
-                    sx=self.width()/2+self.height()*.9*np.dot(q,right)/depth
-                    sy=self.height()/2-self.height()*.9*np.dot(q,up)/depth
-                    painter.setPen(QPen(QColor(color),1.2))
-                    painter.drawEllipse(QPointF(sx,sy),3.5,3.5)
-                    painter.drawText(QPointF(sx+8,sy-6),name)
-        if self.thickness != 1:
-            painter.setPen(QColor("#efb865"))
-            painter.drawText(24, 53, f"Épaisseur visuelle ×{self.thickness:g}")
-        if self.error:
-            painter.setPen(QColor("#fa886f"))
-            painter.drawText(self.rect().adjusted(30, 50, -30, -50), Qt.TextWordWrap, "Erreur de rendu : "+self.error)
-        painter.end()
+        v=self.owner
+        if self.ctx is None or self.error:
+            return
+        try:
+            self.ctx.detect_framebuffer(self.defaultFramebufferObject()).use()
+            self.ctx.viewport=(0,0,int(self.width()*self.devicePixelRatioF()),int(self.height()*self.devicePixelRatioF()))
+            self.ctx.enable_only(0)
+            self.ctx.clear(.018,.027,.046)
+            if v.pending is not None:
+                data=v.pending
+                size=(data.shape[2],data.shape[1],data.shape[0])
+                if self.texture is None or self.texture.size!=size:
+                    if self.texture is not None:
+                        self.texture.release()
+                    self.texture=self.ctx.texture3d(size,4,dtype="f2")
+                    self.texture.filter=(moderngl.LINEAR,moderngl.LINEAR)
+                    self.texture.repeat_x=self.texture.repeat_y=self.texture.repeat_z=False
+                self.texture.write(data.tobytes())
+                v.pending=None
+            if self.texture is not None and v.config is not None:
+                c=v.config
+                self.texture.use(0)
+                self.program["resolution"]=self.ctx.viewport[2:]
+                self.program["eye"]=tuple(v.camera.basis()[0])
+                self.program["target"]=tuple(v.camera.target)
+                self.program["box_size"]=(1,c.ny/c.nx,c.nz/c.nx*v.thickness)
+                self.program["mode"]=v.mode
+                self.program["exposure"]=v.exposure
+                self.program["density_norm"]=max(1.0,.05*c.cell_pc**3)
+                self.program["slice_limit"]=v.slice_limit
+                self.vao.render(moderngl.TRIANGLES,vertices=3)
+        except Exception as error:
+            self.error=str(error)
+            v.overlay.refresh()
 
-    def mousePressEvent(self, event):
-        self.last_pos = event.position()
+    def mousePressEvent(self,event):
+        self.owner.mousePressEvent(event)
 
-    def mouseMoveEvent(self, event):
-        if self.last_pos is not None and event.buttons() & Qt.LeftButton:
-            delta = event.position()-self.last_pos
-            self.yaw -= delta.x()*0.006
-            self.pitch = max(0.02, min(1.55, self.pitch+delta.y()*0.006))
-            self.last_pos = event.position()
-            self.update()
+    def mouseMoveEvent(self,event):
+        self.owner.mouseMoveEvent(event)
 
-    def wheelEvent(self, event):
-        self.distance = max(1.15, min(5.0, self.distance*math.exp(-event.angleDelta().y()/1600)))
+    def mouseDoubleClickEvent(self,event):
+        if event.button()==Qt.LeftButton:
+            self.owner.fullscreen_requested.emit()
+
+    def wheelEvent(self,event):
+        self.owner.wheelEvent(event)
+
+
+class RenderOverlay(QWidget):
+    def __init__(self,owner):
+        super().__init__(owner)
+        self.owner=owner
+        self.setObjectName("renderOverlay")
+        self.setAttribute(Qt.WA_TransparentForMouseEvents)
+        self.setStyleSheet("""
+            QWidget#renderOverlay { background:transparent; }
+            QLabel { background:rgba(7,13,22,205); color:#d2dfed;
+                     padding:4px 7px; border-radius:4px; font-size:12px; }
+        """)
+        self.title=QLabel(self)
+        self.help=QLabel("Glisser : orbite · Clic droit / Maj+glisser : déplacer · Molette : zoom · Double-clic / F11 : plein écran",self)
+        self.info=QLabel(self)
+        self.origin=QLabel("⊙ Origine",self)
+        self.origin.setStyleSheet("color:#ffd296;")
+        self.solar=QLabel("⊙ Terre / Soleil",self)
+        self.failure=QLabel(self)
+        self.failure.setWordWrap(True)
+        for label in (self.title,self.help,self.info,self.origin,self.solar,self.failure):
+            label.setTextFormat(Qt.PlainText)
+
+    def refresh(self):
+        v=self.owner
+        c=v.config
+        self.title.setText(f"VOIE LACTÉE  ·  {v.time_myr:,.2f} Ma" + (f"  ·  Épaisseur ×{v.thickness:g}" if v.thickness!=1 else ""))
+        self.title.adjustSize()
+        self.title.move(16,16)
+        self.help.setMaximumWidth(max(100,self.width()-32))
+        self.help.adjustSize()
+        self.help.move(16,max(50,self.height()-self.help.height()-12))
+        self.failure.setVisible(bool(v.canvas.error))
+        self.failure.setGeometry(24,80,max(100,self.width()-48),100)
+        self.failure.setText("Erreur de rendu : "+v.canvas.error)
+        if c is None:
+            self.info.hide()
+            self.origin.hide()
+            self.solar.hide()
+            return
+        self.info.setText(f"{c.nx*c.cell_pc/1000:g} × {c.ny*c.cell_pc/1000:g} × {c.nz*c.cell_pc/1000:g} kpc"
+                          f"  ·  Voxel : {c.cell_pc:g} pc  ·  Zoom ×{2.5/v.camera.distance:.2g}")
+        self.info.adjustSize()
+        self.info.move(16,self.title.y()+self.title.height()+6)
+        self.info.show()
+        angle=math.radians(c.origin_angle_deg)
+        scale=2/(c.nx*c.cell_pc)
+        points=[(self.origin,[c.origin_radius_pc*math.cos(angle)*scale,c.origin_radius_pc*math.sin(angle)*scale,0]),
+                (self.solar,[8200*scale,0,0])]
+        for label,point in points:
+            projected=v.camera.project(point,self.width(),self.height())
+            valid=projected is not None and self.owner.slice_limit>=.5
+            if label is self.solar and c.nx*c.cell_pc/2<=8200:
+                valid=False
+            if valid:
+                x,y=projected
+                valid=0<=x<self.width() and 70<=y<self.height()-50
+                if valid:
+                    label.adjustSize()
+                    label.move(int(min(x+6,self.width()-label.width()-8)),int(y-label.height()/2))
+            label.setVisible(bool(valid))
+
+    def resizeEvent(self,event):
+        self.refresh()
+
+
+class VolumeView(QWidget):
+    fullscreen_requested=Signal()
+
+    def __init__(self):
+        super().__init__()
+        self.setMinimumSize(460,300)
+        self.camera=Camera()
+        self.mode=0
+        self.exposure=1.8
+        self.thickness=1.0
+        self.slice_limit=1.0
+        self.config=None
+        self.pending=None
+        self.last_pos=None
+        self.time_myr=0
+        self.canvas=VolumeCanvas(self)
+        self.overlay=RenderOverlay(self)
+
+    def resizeEvent(self,event):
+        self.canvas.setGeometry(self.rect())
+        self.overlay.setGeometry(self.rect())
+        self.overlay.raise_()
+
+    def update(self,*args):
+        super().update(*args)
+        if hasattr(self,"canvas"):
+            self.canvas.update()
+            self.overlay.refresh()
+
+    def show_frame(self,frame,config):
+        self.pending=frame.volume
+        self.config=config
+        self.time_myr=frame.time_myr
         self.update()
+
+    def focus_on(self,name):
+        if name=="Galaxie" or self.config is None:
+            self.camera=Camera()
+        else:
+            c=self.config
+            a=math.radians(c.origin_angle_deg)
+            p=[8200,0,0] if name=="Terre / Soleil" else [c.origin_radius_pc*math.cos(a),c.origin_radius_pc*math.sin(a),0]
+            self.camera.target=np.array(p)*2/(c.nx*c.cell_pc)
+            self.camera.distance=min(self.camera.distance,.08)
+        self.update()
+
+    def mousePressEvent(self,event):
+        self.last_pos=event.position()
+
+    def mouseMoveEvent(self,event):
+        if self.last_pos is None:
+            return
+        delta=event.position()-self.last_pos
+        if event.buttons()&Qt.RightButton or (event.buttons()&Qt.LeftButton and event.modifiers()&Qt.ShiftModifier):
+            self.camera.pan(delta.x(),delta.y(),self.height())
+        elif event.buttons()&Qt.LeftButton:
+            self.camera.yaw-=delta.x()*.006
+            self.camera.pitch=max(-1.55,min(1.55,self.camera.pitch+delta.y()*.006))
+        else:
+            return
+        self.last_pos=event.position()
+        self.update()
+
+    def wheelEvent(self,event):
+        delta=event.angleDelta().y() or event.pixelDelta().y()*4
+        self.camera.zoom(delta)
+        self.update()
+        event.accept()
+
+
+CHART_MODES=("Galaxie · occupation", "Terre · colonie la plus proche", "Terre · densité à 100 a.l.")
 
 
 class HistoryChart(QWidget):
     def __init__(self):
         super().__init__()
         self.setMinimumHeight(135)
-        self.history = []
-        self.cursor_time = 0.0
+        self.history=[]
+        self.cursor_time=0.0
+        self.mode=0
 
-    def paintEvent(self, event):
-        p = QPainter(self)
+    def paintEvent(self,event):
+        p=QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(self.rect(), QColor("#101823"))
-        left, top, width, height = 52, 24, self.width()-75, self.height()-48
-        p.setPen(QColor("#293341"))
-        for fraction in (0, 0.5, 1):
-            y = top+height*(1-fraction)
-            p.drawLine(QPointF(left,y), QPointF(left+width,y))
-            p.setPen(QColor("#79889a"))
-            p.drawText(8,int(y)+4,f"{100*fraction:g} %")
+        p.fillRect(self.rect(),QColor("#101823"))
+        left,top,width,height=64,18,max(1,self.width()-88),max(1,self.height()-45)
+        history=self.history
+        end=max(history[-1]["time_myr"] if history else .01,.01)
+        if self.mode==0:
+            series=[("ever_fraction","#eab976"),("occupied_fraction","#45f09b")]
+            maximum=1.0
+            ticks=[0,.5,1]
+        elif self.mode==1:
+            series=[("earth_nearest_max_ly","#ab8df8"),("earth_nearest_min_ly","#80b8ff")]
+            maximum=max([m.get("earth_nearest_max_ly") or 0 for m in history]+[10])
+            ticks=[0]+[10**n for n in range(7) if 10**n<=maximum]
+        else:
+            series=[("earth_local_density_per_1000_ly3","#80b8ff")]
+            maximum=max([m.get("earth_local_density_per_1000_ly3") or 0 for m in history]+[.001])*1.1
+            ticks=[0,maximum/2,maximum]
+
+        def vertical(value):
+            fraction=math.log1p(value)/math.log1p(maximum) if self.mode==1 else value/maximum
+            return top+height*(1-fraction)
+
+        for value in ticks:
+            y=vertical(value)
             p.setPen(QColor("#293341"))
-        if self.history:
-            end = max(self.history[-1]["time_myr"], 0.01)
-            for key, color in (("ever_fraction", "#eab976"), ("occupied_fraction", "#6ce7c1")):
-                path = QPainterPath()
-                for i, m in enumerate(self.history):
-                    x=left+width*m["time_myr"]/end
-                    y=top+height*(1-m[key])
-                    if i==0:
-                        path.moveTo(x,y)
-                    else:
-                        path.lineTo(x,y)
-                p.setPen(QPen(QColor(color),2))
-                p.drawPath(path)
-            p.setPen(QPen(QColor("#c0d0df"),1,Qt.DashLine))
-            x=left+width*self.cursor_time/end
-            p.drawLine(QPointF(x,top),QPointF(x,top+height))
-            p.setPen(QColor("#8291a3"))
-            p.drawText(left, self.height()-5,"0")
-            p.drawText(left+width-100,self.height()-5,f"{end:,.2f} Ma")
+            p.drawLine(QPointF(left,y),QPointF(left+width,y))
+            p.setPen(QColor("#93a4b8"))
+            text=f"{value*100:g} %" if self.mode==0 else f"{value:.3g}"
+            p.drawText(5,int(y)+4,text)
+        any_data=False
+        if self.mode==1:
+            run=[]
+            def draw_band(points):
+                if not points:
+                    return
+                path=QPainterPath()
+                path.moveTo(points[0][0],points[0][1])
+                for x,low,high in points[1:]:
+                    path.lineTo(x,low)
+                for x,low,high in reversed(points):
+                    path.lineTo(x,high)
+                path.closeSubpath()
+                p.fillPath(path,QColor(137,139,250,45))
+            for m in history:
+                low,high=m.get("earth_nearest_min_ly"),m.get("earth_nearest_max_ly")
+                if low is None or high is None:
+                    draw_band(run)
+                    run=[]
+                else:
+                    run.append((left+width*m["time_myr"]/end,vertical(low),vertical(high)))
+            draw_band(run)
+        for key,color in series:
+            path=QPainterPath()
+            drawing=False
+            for m in history:
+                value=m.get(key)
+                if value is None or not math.isfinite(value):
+                    drawing=False
+                    continue
+                x=left+width*m["time_myr"]/end
+                y=vertical(value)
+                if drawing:
+                    path.lineTo(x,y)
+                else:
+                    path.moveTo(x,y)
+                drawing=True
+                any_data=True
+            p.setPen(QPen(QColor(color),2))
+            p.drawPath(path)
+        if not any_data and self.mode:
+            p.setPen(QColor("#a6b5c6"))
+            p.drawText(self.rect(),Qt.AlignCenter,"Aucune colonie / métrique absente de cet ancien replay")
+        p.setPen(QPen(QColor("#c0d0df"),1,Qt.DashLine))
+        x=left+width*self.cursor_time/end
+        p.drawLine(QPointF(x,top),QPointF(x,top+height))
+        p.setPen(QColor("#93a4b8"))
+        p.drawText(left,self.height()-5,"0")
+        p.drawText(left+width-100,self.height()-5,f"{end:,.2f} Ma")
         p.end()

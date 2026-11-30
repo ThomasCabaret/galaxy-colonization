@@ -5,7 +5,7 @@ from pathlib import Path
 import traceback
 
 from PySide6.QtCore import QObject, Qt, QThread, QTimer, Signal, Slot
-from PySide6.QtGui import QAction, QFont
+from PySide6.QtGui import QShortcut, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
     QFrame, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton, QScrollArea,
@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 
 from .config import Config, PRESETS
 from .engine import Engine, Replay
-from .viewer import VolumeView, HistoryChart
+from .viewer import VolumeView, HistoryChart, CHART_MODES
 
 STYLE = """
 QWidget { background:#0b111a; color:#d9e3ee; font-family:'Segoe UI'; font-size:13px; }
@@ -96,6 +96,8 @@ class MainWindow(QMainWindow):
         self.controls = {}
         self.loaded_replay = False
         self.pending_config = self.config
+        self.focus_mode = False
+        self.current_frame = None
         self.thread = QThread(self)
         self.worker = Worker()
         self.worker.moveToThread(self.thread)
@@ -105,6 +107,10 @@ class MainWindow(QMainWindow):
         self.thread.finished.connect(self.worker.deleteLater)
         self.thread.start()
         self.build_ui()
+        self.fullscreen_shortcut=QShortcut(QKeySequence("F11"),self)
+        self.fullscreen_shortcut.activated.connect(self.toggle_focus)
+        self.escape_shortcut=QShortcut(QKeySequence("Escape"),self)
+        self.escape_shortcut.activated.connect(self.leave_focus)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.tick)
         self.timer.start(140)
@@ -117,6 +123,8 @@ class MainWindow(QMainWindow):
         root = QWidget()
         self.setCentralWidget(root)
         outer = QVBoxLayout(root)
+        self.outer_layout=outer
+        self.focus_hidden=[]
         outer.setContentsMargins(22,18,22,18)
         heading=QHBoxLayout()
         names=QVBoxLayout()
@@ -127,7 +135,9 @@ class MainWindow(QMainWindow):
         help_btn=QPushButton("Modèle && limites")
         help_btn.clicked.connect(self.about)
         heading.addWidget(help_btn)
-        outer.addLayout(heading)
+        heading_widget=self.layout_widget(heading)
+        outer.addWidget(heading_widget)
+        self.focus_hidden.append(heading_widget)
         body=QHBoxLayout()
         outer.addLayout(body,1)
         sidebar=QWidget()
@@ -198,6 +208,7 @@ class MainWindow(QMainWindow):
         sl.addWidget(note)
         self.set_controls(self.config)
         body.addWidget(sidebar)
+        self.focus_hidden.append(sidebar)
         main=QVBoxLayout()
         body.addLayout(main,1)
         cards=QHBoxLayout()
@@ -211,7 +222,9 @@ class MainWindow(QMainWindow):
             layout.addWidget(value)
             self.metric_values.append(value)
             cards.addWidget(card)
-        main.addLayout(cards)
+        card_widget=self.layout_widget(cards)
+        main.addWidget(card_widget)
+        self.focus_hidden.append(card_widget)
         toolbar=QHBoxLayout()
         self.viewmode=QComboBox()
         self.viewmode.addItems(["Occupation & abandons","Ressources restantes","Visites passées","Densité stellaire"])
@@ -224,24 +237,52 @@ class MainWindow(QMainWindow):
         self.thickness=QCheckBox("Épaisseur ×4")
         self.thickness.toggled.connect(self.change_view)
         toolbar.addWidget(self.thickness)
+        self.target=QComboBox()
+        self.target.addItems(["Galaxie","Terre / Soleil","Origine"])
+        self.target.setToolTip("Cible de la caméra. Clic droit pour déplacer le cadrage librement.")
+        self.target.currentTextChanged.connect(lambda name:self.view.focus_on(name))
+        toolbar.addWidget(self.target)
         toolbar.addStretch()
         toolbar.addWidget(self.label("Coupe Z", "muted"))
         self.slice=QSlider(Qt.Horizontal)
         self.slice.setRange(5,100)
         self.slice.setValue(100)
-        self.slice.setFixedWidth(95)
+        self.slice.setFixedWidth(65)
         self.slice.valueChanged.connect(self.change_view)
         toolbar.addWidget(self.slice)
+        self.fullscreen=QPushButton("⛶ Vue · F11")
+        self.fullscreen.clicked.connect(self.toggle_focus)
+        toolbar.addWidget(self.fullscreen)
         main.addLayout(toolbar)
         self.view=VolumeView()
+        self.view.fullscreen_requested.connect(self.toggle_focus)
         main.addWidget(self.view,1)
-        self.legend=self.label("● Vert : occupé   ● Ambre : visité puis inoccupé   ● Gris : jamais visité  ·  intensité non linéaire", "muted")
+        self.legend=self.label("", "muted")
+        self.legend.setWordWrap(True)
         main.addWidget(self.legend)
         self.details=self.label("Initialisation du moteur…", "muted")
+        self.details.setWordWrap(True)
         main.addWidget(self.details)
+        self.focus_hidden.extend([self.legend,self.details])
+        chart_group=QWidget()
+        chart_layout=QVBoxLayout(chart_group)
+        chart_layout.setContentsMargins(0,0,0,0)
+        self.chart_choice=QComboBox()
+        self.chart_choice.addItems(CHART_MODES)
+        self.chart_choice.currentIndexChanged.connect(self.change_chart)
+        self.chart_caption=self.label("Vert : occupation actuelle · Ambre : fraction déjà visitée", "muted")
+        self.chart_caption.setWordWrap(True)
+        chart_controls=QHBoxLayout()
+        chart_controls.addWidget(self.chart_choice)
+        chart_controls.addWidget(self.chart_caption,1)
+        chart_layout.addLayout(chart_controls)
         self.chart=HistoryChart()
-        main.addWidget(self.chart)
-        main.addWidget(self.label("OCCUPATION DES SYSTÈMES EXPLOITABLES   — vert : actuelle  /  ambre : visites cumulées estimées","muted"))
+        chart_layout.addWidget(self.chart)
+        self.earth_summary=self.label("", "muted")
+        self.earth_summary.setWordWrap(True)
+        chart_layout.addWidget(self.earth_summary)
+        main.addWidget(chart_group)
+        self.focus_hidden.append(chart_group)
         transport=QHBoxLayout()
         self.play=QPushButton("▶ Démarrer")
         self.play.setObjectName("primary")
@@ -272,9 +313,45 @@ class MainWindow(QMainWindow):
         demo=QPushButton("Démo")
         demo.clicked.connect(self.demo)
         files.addWidget(demo)
-        main.addLayout(files)
+        file_widget=self.layout_widget(files)
+        main.addWidget(file_widget)
+        self.focus_hidden.append(file_widget)
         self.status=self.label("", "muted")
         outer.addWidget(self.status)
+        self.focus_hidden.append(self.status)
+        self.change_view()
+
+    @staticmethod
+    def layout_widget(layout):
+        widget=QWidget()
+        layout.setContentsMargins(0,0,0,0)
+        widget.setLayout(layout)
+        return widget
+
+    def toggle_focus(self):
+        self.focus_mode=not self.focus_mode
+        if self.focus_mode:
+            self.normal_geometry=self.saveGeometry()
+            self.was_maximized=self.isMaximized()
+            for widget in self.focus_hidden:
+                widget.hide()
+            self.outer_layout.setContentsMargins(8,8,8,8)
+            self.fullscreen.setText("↙ Quitter · Échap")
+            self.showFullScreen()
+        else:
+            for widget in self.focus_hidden:
+                widget.show()
+            self.outer_layout.setContentsMargins(22,18,22,18)
+            self.fullscreen.setText("⛶ Vue · F11")
+            self.showNormal()
+            self.restoreGeometry(self.normal_geometry)
+            if self.was_maximized:
+                self.showMaximized()
+        self.view.update()
+
+    def leave_focus(self):
+        if self.focus_mode:
+            self.toggle_focus()
 
     @staticmethod
     def label(text, name):
@@ -385,6 +462,7 @@ class MainWindow(QMainWindow):
             self.display(frame)
 
     def display(self,frame):
+        self.current_frame=frame
         self.view.show_frame(frame,self.config)
         m=frame.metrics
         texts=(f"{frame.time_myr:.2f} Ma",human_count(m["occupied"]),
@@ -395,6 +473,33 @@ class MainWindow(QMainWindow):
                              f"Au Soleil : {m.get('solar_occupied_fraction',0)*100:.1f} % du voxel occupé  ·  {m['step_ms']:.1f} ms/pas")
         self.chart.history=self.history
         self.chart.cursor_time=frame.time_myr
+        self.chart.update()
+        self.update_earth_summary(m)
+
+    def update_earth_summary(self,m):
+        if "earth_nearest_min_ly" not in m:
+            self.earth_summary.setText("Ancien replay : métriques Terre non enregistrées. Recalculer pour les obtenir.")
+            return
+        low,high=m["earth_nearest_min_ly"],m["earth_nearest_max_ly"]
+        distance="Aucune colonie" if low is None else f"Colonie la plus proche : {low:,.0f}–{high:,.0f} a.l."
+        count=m.get("earth_local_colonies")
+        density=m.get("earth_local_density_per_1000_ly3")
+        if count is None:
+            local="voisinage terrestre hors domaine"
+        else:
+            local=f"Voisinage Ø100 a.l. : {count:.3g} colonies attendues · {density:.3g} pour 1 000 a.l.³"
+            if m.get("earth_local_coverage",1)<.999:
+                local+=f" (volume couvert : {100*m['earth_local_coverage']:.0f} %)"
+        self.earth_summary.setText(distance+"  ·  "+local)
+        self.earth_summary.setToolTip(f"Localisation inconnue à l'intérieur des voxels de {m['earth_metrics_resolution_pc']:g} pc. "
+                                     "La distance est encadrée par les voxels occupés ; le comptage local suppose une densité uniforme dans chaque voxel.")
+
+    def change_chart(self,index):
+        self.chart.mode=index
+        captions=["Vert : occupation actuelle · Ambre : fraction déjà visitée",
+                  "Distance en a.l. · échelle logarithmique · bande : incertitude de position à la résolution des voxels",
+                  "Colonies pour 1 000 a.l.³ · sphère de 100 a.l. de diamètre · estimation homogène à l'intérieur des voxels"]
+        self.chart_caption.setText(captions[index])
         self.chart.update()
 
     def tick(self):
@@ -456,7 +561,7 @@ class MainWindow(QMainWindow):
         self.view.mode=self.viewmode.currentIndex()
         self.view.thickness=4.0 if self.thickness.isChecked() else 1.0
         self.view.slice_limit=self.slice.value()/100
-        legends=["● Vert : occupé   ● Ambre : visité puis inoccupé   ● Gris : jamais visité  ·  intensité non linéaire",
+        legends=["<span style='color:#45f09b'>● Occupé</span>   ·   <span style='color:#ff269e'>● Éteint / abandonné</span>   ·   <span style='color:#7599ce'>● Jamais visité</span>   — couleur de l'état majoritaire parmi les systèmes visités",
                  "● Bleu : ressources disponibles   ● Rouge : épuisement  ·  stocks synthétiques",
                  "● Ambre : fraction estimée déjà visitée   ● Gris : jamais visité",
                  "Densité de systèmes dérivée du modèle de masse stellaire de McMillan"]
@@ -464,7 +569,7 @@ class MainWindow(QMainWindow):
         self.view.update()
 
     def orient(self,index):
-        self.view.pitch=(0.85,1.54,0.04)[index]
+        self.view.camera.pitch=(0.85,1.54,0.04)[index]
         self.view.update()
 
     def import_config(self):
@@ -523,7 +628,9 @@ class MainWindow(QMainWindow):
             self.show_error(str(error))
 
     def demo(self):
-        path=Path(__file__).parent.parent/"outputs/demo.replay.npz"
+        path=Path(__file__).parent.parent/"outputs/demo-earth.replay.npz"
+        if not path.exists():
+            path=Path(__file__).parent.parent/"outputs/demo.replay.npz"
         if path.exists():
             self.load_replay(path)
         else:

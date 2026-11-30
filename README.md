@@ -11,11 +11,15 @@ python -m galaxyspread gui
 python -m galaxyspread gui --replay outputs/demo.replay.npz
 ```
 
-Choisir un scénario, ajuster ses paramètres, puis **Nouvelle simulation** et **Démarrer**. Les changements de paramètres créent une nouvelle expérience ; ils ne modifient pas silencieusement le passé. Glisser dans la vue pour tourner, utiliser la molette pour zoomer. Vues de dessus/tranche, coupe verticale, modes occupation/ressources/visites/densité, épaisseur physique ou grossissement visuel ×4.
+Choisir un scénario, ajuster ses paramètres, puis **Nouvelle simulation** et **Démarrer**. Les changements de paramètres créent une nouvelle expérience ; ils ne modifient pas silencieusement le passé. Glisser dans la vue pour tourner, utiliser la molette pour zoomer jusque dans le volume. Le clic droit ou Maj+glisser déplace le cadrage. Le sélecteur **Galaxie / Terre-Soleil / Origine** permet de changer la cible ou de retrouver la vue d'ensemble. Vues de dessus/tranche, coupe verticale, modes occupation/ressources/visites/densité, épaisseur physique ou grossissement visuel ×4.
+
+**F11**, le bouton **Vue**, ou un double-clic dans le rendu agrandit la vue en plein écran avec les commandes de lecture. **Échap** ou F11 revient à l'interface complète. Les textes sont affichés par une couche Qt séparée du rendu OpenGL.
 
 La grille fine contient **512 × 512 × 64 = 16 777 216 voxels** de **100 pc**, dans une boîte de 51,2 × 51,2 × 6,4 kpc. Les modes rapides conservent ce volume avec une résolution moindre. La galaxie ne remplit pas uniformément la boîte.
 
-**Vert** : occupation actuelle. **Ambre** : visites passées puis abandon. **Gris** : régions jamais visitées. Les couleurs utilisent une échelle non linéaire pour faire apparaître les petits fronts. Les pourcentages sont pondérés par le nombre de systèmes exploitables, et non par le volume vide entre les étoiles.
+**Vert** : occupation actuelle. **Magenta** : extinction/abandon. **Bleu-gris** : régions jamais visitées. Dans une région partiellement visitée, la teinte indique l'état majoritaire parmi les systèmes visités ; son intensité dépend de la fraction déjà visitée. Une petite population active ne masque donc plus une majorité de systèmes abandonnés. Les pourcentages sont pondérés par le nombre de systèmes exploitables, et non par le volume vide entre les étoiles.
+
+Le sélecteur au-dessus des courbes propose l'occupation globale, la **distance de la colonie la plus proche de la Terre**, et la **densité dans une sphère de 100 a.l. de diamètre**. La distance est une bande de valeurs possibles à la résolution des voxels, pas une position stellaire précise. Le voisinage de 100 a.l. étant plus petit qu'un voxel, sa densité et son nombre de colonies sont des estimations sous l'hypothèse de répartition uniforme dans chaque voxel. Ces métriques sont calculées sur la grille de simulation et conservées dans les nouveaux replays. Les anciens replays restent lisibles ; leurs courbes terrestres absentes sont signalées. `demo.bat` et le bouton Démo préfèrent la démo actualisée `outputs/demo-earth.replay.npz` lorsqu'elle est présente.
 
 ## Installation
 

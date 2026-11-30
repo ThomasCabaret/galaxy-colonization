@@ -2,6 +2,7 @@
 uniform sampler3D volume;
 uniform vec2 resolution;
 uniform vec3 eye;
+uniform vec3 target;
 uniform vec3 box_size;
 uniform int mode;
 uniform float exposure;
@@ -12,7 +13,7 @@ out vec4 frag;
 
 void main() {
     vec2 p = (2.0*gl_FragCoord.xy-resolution)/resolution.y;
-    vec3 forward = normalize(-eye);
+    vec3 forward = normalize(target-eye);
     vec3 right = normalize(cross(forward, vec3(0,0,1)));
     vec3 up = cross(right, forward);
     vec3 ray = normalize(forward*1.8 + p.x*right + p.y*up);
@@ -36,10 +37,12 @@ void main() {
         float d = pow(density,0.65);
         vec3 color = mix(vec3(0.19,0.25,0.34),vec3(0.74,0.68,0.55),min(1.0,d/5.0));
         if (mode==0) {
-            float active=pow(clamp(s.g,0,1),0.28);
-            float abandoned=pow(max(0.0,s.a-s.g),0.35);
-            color=mix(color,vec3(1.0,0.46,0.23),abandoned*0.85);
-            color=mix(color,vec3(0.25,1.0,0.78),active);
+            float active=clamp(s.g,0,1);
+            float abandoned=max(0.0,s.a-active);
+            // Symmetric categorical colours: abandoned regions cannot be
+            // overwritten by green merely because some activity remains.
+            vec3 visited = active>=abandoned ? vec3(0.10,1.0,0.48) : vec3(1.0,0.10,0.62);
+            color=mix(vec3(0.19,0.32,0.53),visited,pow(clamp(s.a,0,1),0.25));
         } else if (mode==1) {
             color=mix(vec3(0.92,0.28,0.15),vec3(0.22,0.76,0.98),s.b);
         } else if (mode==2) {
@@ -51,6 +54,5 @@ void main() {
     }
     vec3 result=sum+(1-alpha)*background;
     result=pow(result,vec3(0.76));
-    // Faint reference grid on the background; no fake stellar catalogue.
     frag=vec4(result,1);
 }

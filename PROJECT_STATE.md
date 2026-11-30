@@ -37,3 +37,13 @@ Le moteur CUDA, la configuration, les enregistrements et le rendu sont séparés
 - Quatre scénarios comparés sur deux graines et 300 Ma : expansion durable proche de 99 % ; occupation intermittente proche de 29–31 % malgré environ 94 % de visites passées ; archipel dépendant fortement de l'emplacement des ressources ; extinction complète dans le scénario de courte durée de vie. Les deux graines ne permettent pas d'estimer une fréquence fiable. Données et configurations exactes : `outputs/comparison.csv` et `outputs/comparison.json`.
 
 Un biais de départs excessifs pour les parents dont la vie est plus courte qu'un pas a été corrigé par l'intégration de leur temps d'exposition. Les résultats ci-dessus ont été recalculés après cette correction. Les tests de convergence et la calibration à des systèmes individuels restent la prochaine priorité scientifique.
+
+## Retours d'interface et métriques terrestres
+
+- Zoom fortement étendu jusque dans le volume, déplacement du cadrage au clic droit/Maj+glisser, cibles Galaxie/Terre-Soleil/Origine.
+- Palette catégorielle symétrique : vert occupé, magenta éteint/abandonné, bleu-gris jamais visité. La présence minoritaire de colonies vivantes ne masque plus l'abandon majoritaire.
+- Annotations Qt séparées de l'OpenGL pour éviter le mélange de rendu du texte et du volume.
+- Vue agrandie avec F11, bouton ou double-clic ; Échap pour revenir sans recréer le contexte de rendu.
+- Nouvelles courbes terrestres : encadrement de la distance au système occupé le plus proche ; densité et comptage attendu dans 100 a.l. de diamètre, avec limites de résolution explicites.
+- Nouveaux replays enregistrant les métriques terrestres ; lecture des anciens préservée sans fabriquer de métriques manquantes. Démo actualisée : `outputs/demo-earth.replay.npz`.
+- 17 tests passent, dont géométrie solaire CPU/GPU, intégration du voisinage, zoom, palette OpenGL, mode agrandi et compatibilité d'affichage des anciens replays. Les trajectoires et fractions globales de la démo restent identiques à la version précédente.

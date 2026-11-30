@@ -9,6 +9,7 @@ from numba import cuda
 
 from .config import Config
 from . import kernels
+from .earth import neighbourhood_weights, PC_TO_LY, LOCAL_RADIUS_LY
 
 MODEL_VERSION = "mesoscopic-relay-0.1"
 
@@ -41,15 +42,20 @@ class Engine:
         c = config
         self.count = c.nx*c.ny*c.nz
         self.blocks = (self.count+255)//256
-        required = self.count * (5+4+4)*4 + self.blocks*8*8
+        required = self.count * (5+4+4)*4 + self.blocks*10*8
         free, _ = cuda.current_context().get_memory_info()
         if required > free*0.8:
             raise MemoryError(f"Grille trop grande : environ {required/2**30:.2f} Gio requis, {free/2**30:.2f} Gio libres.")
         self.env = cuda.device_array((self.count, 5), np.float32)
         self.state = cuda.device_array((self.count, 4), np.float32)
         self.spare = cuda.device_array_like(self.state)
-        self.parts = cuda.device_array((self.blocks, 8), np.float64)
+        self.parts = cuda.device_array((self.blocks, 10), np.float64)
         self.local = cuda.device_array(8, np.float64)
+        indices,volumes=neighbourhood_weights(c)
+        self.earth_indices=cuda.to_device(indices)
+        self.earth_volumes=cuda.to_device(volumes)
+        self.earth_values=cuda.device_array((len(indices),2),np.float64)
+        self.earth_sample_volume_pc3=float(volumes.sum())
         self.volume_shape = (min(128, c.nx), min(128, c.ny), min(32, c.nz))
         # Use divisors to preserve exact block averaging for arbitrary configs.
         self.volume_shape = tuple(max(d for d in range(1, target+1) if n % d == 0)
@@ -62,10 +68,10 @@ class Engine:
         sx = min(c.nx-1,max(0,int(c.nx/2+8200/c.cell_pc)))
         self.observer_index = sx+c.nx*(c.ny//2+c.ny*(c.nz//2))
         kernels.initialize[self.blocks, 256](
-            self.env, self.state, c.nx, c.ny, c.nz, c.cell_pc, c.seed,
-            c.suitable_fraction, c.system_mass_msun, c.speed_c*306601.394,
+            self.env, self.state, c.nx, c.ny, c.nz, float(c.cell_pc), c.seed,
+            float(c.suitable_fraction), float(c.system_mass_msun), c.speed_c*306601.394,
             c.range_ly/3.26156378, c.maturation_yr/1e6, c.launch_interval_yr/1e6,
-            c.stellar_dispersion_kms*1.022712, c.resource_contrast, c.spiral_contrast,
+            c.stellar_dispersion_kms*1.022712, float(c.resource_contrast), float(c.spiral_contrast),
             ox, oy, c.initial_systems, cuda.to_device(milky_way_parameters()))
         cuda.synchronize()
         self.time_myr = 0.0
@@ -79,8 +85,8 @@ class Engine:
         for _ in range(count):
             kernels.evolve[self.blocks, 256](
                 self.env, self.state, self.spare, c.nx, c.ny, c.nz,
-                c.dt_myr, self.time_myr, self.step_index, c.seed,
-                c.lifetime_myr, c.depletion_myr, c.recovery_myr)
+                float(c.dt_myr), self.time_myr, self.step_index, c.seed,
+                float(c.lifetime_myr), float(c.depletion_myr), float(c.recovery_myr))
             self.state, self.spare = self.spare, self.state
             self.step_index += 1
             self.time_myr = self.step_index*c.dt_myr
@@ -89,8 +95,11 @@ class Engine:
 
     def metrics(self):
         c = self.config
-        kernels.summarize[self.blocks, 256](self.env, self.state, self.parts, self.local, self.origin_index, self.observer_index)
-        sums = self.parts.copy_to_host().sum(axis=0)
+        kernels.summarize[self.blocks, 256](self.env, self.state, self.parts, self.local,
+                                          self.origin_index, self.observer_index,c.nx,c.ny,c.nz,float(c.cell_pc),
+                                          self.earth_indices,self.earth_volumes,self.earth_values)
+        parts=self.parts.copy_to_host()
+        sums = parts[:,:8].sum(axis=0)
         local = self.local.copy_to_host()
         k = max(1.0, sums[1])
         result = dict(time_myr=self.time_myr, systems=float(sums[0]), suitable=float(sums[1]),
@@ -104,6 +113,20 @@ class Engine:
                       solar_ever_fraction=float(local[7]/max(1,local[5])),
                       solar_in_domain=bool(c.nx*c.cell_pc/2>8200),
                       step_ms=self.last_step_ms, steps=self.step_index)
+        bounds=np.sqrt(parts[:,8:10].min(axis=0))*PC_TO_LY
+        result.update(earth_nearest_min_ly=float(bounds[0]) if np.isfinite(bounds[0]) else None,
+                      earth_nearest_max_ly=float(bounds[1]) if np.isfinite(bounds[1]) else None,
+                      earth_local_diameter_ly=2*LOCAL_RADIUS_LY,earth_metrics_resolution_pc=c.cell_pc,
+                      earth_local_colonies=None,earth_local_density_per_1000_ly3=None,
+                      earth_local_occupied_fraction=None,earth_local_coverage=0.0)
+        if self.earth_indices.size:
+            totals=self.earth_values.copy_to_host().sum(axis=0)
+            full_volume_ly3=4/3*math.pi*LOCAL_RADIUS_LY**3
+            covered_volume_ly3=self.earth_sample_volume_pc3*PC_TO_LY**3
+            result.update(earth_local_colonies=float(totals[0]),
+                          earth_local_density_per_1000_ly3=float(totals[0]/covered_volume_ly3*1000),
+                          earth_local_occupied_fraction=float(totals[0]/max(1e-12,totals[1])),
+                          earth_local_coverage=min(1.0,covered_volume_ly3/full_volume_ly3))
         return result
 
     def snapshot(self):

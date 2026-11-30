@@ -6,6 +6,14 @@ On explore si une civilisation initiale peut occuper durablement les systèmes a
 
 Les mesures principales sont le nombre de systèmes occupés, leur fraction parmi les systèmes exploitables, la fraction estimée déjà visitée, les ressources restantes, le nombre de voxels occupés et la part de capacité située dans des voxels entièrement vides. La fraction inoccupée compte aussi les systèmes désertés : elle ne se confond pas avec la fraction jamais visitée.
 
+### Distance et voisinage terrestre
+
+Pour chaque voxel contenant au moins une colonie, on calcule les distances minimale et maximale entre le Soleil et les points de sa boîte physique. Le minimum de toutes les distances minimales et le minimum de toutes les distances maximales encadrent la distance réelle de la colonie la plus proche, dont la position sous-voxel est inconnue. L'encadrement tient compte des trois dimensions. L'absence complète de colonies donne une valeur absente, jamais une distance nulle. La bande de la courbe utilise une échelle logarithmique `log(1+d)` afin d'inclure zéro.
+
+Pour la sphère de 50 a.l. de rayon autour du Soleil, une quadrature sphérique détermine le volume qui recouvre chaque voxel. Elle utilise 12 nœuds de Gauss-Legendre en rayon, 20 en cosinus d'angle polaire et 80 azimuts. Le nombre attendu de colonies est Σ Aᵢ·Vᵢ/V_voxel, et la densité correspondante est exprimée pour 1 000 années-lumière cubes. Le comptage uniforme est exact en volume total ; le recouvrement de frontières quelconques reste une approximation de quadrature. Les huit octants d'une frontière passant par le Soleil reçoivent des poids symétriques.
+
+Ces nombres peuvent être fractionnaires : ce sont des attentes sous l'hypothèse de répartition uniforme dans les voxels, pas des étoiles individuellement échantillonnées. Un voxel fin mesure encore 326 a.l. de côté. Les volumes hors de la boîte de simulation sont exclus et leur couverture partielle est signalée. Le zoom graphique ne modifie ni la résolution physique ni les statistiques.
+
 Un observateur est placé au rayon solaire, à l'angle 0°, alors que la civilisation fondatrice est par défaut à 180° au même rayon. Les fractions dans le voxel solaire sont des moyennes locales. Aucune étoile ou planète individuelle n'est résolue ; elles ne donnent pas la probabilité empirique que la Terre ait été visitée. Les domaines de test plus petits que le rayon solaire signalent `solar_in_domain=false`.
 
 ## Galaxie et provenance

@@ -220,12 +220,20 @@ def evolve(env, old, new, nx, ny, nz, dt, time, step, seed,
 
 
 @cuda.jit
-def summarize(env, state, parts, local, origin, observer):
-    shared = cuda.shared.array((256, 8), float64)
+def summarize(env, state, parts, local, origin, observer, nx, ny, nz, cell,
+              earth_indices,earth_volumes,earth_values):
+    shared = cuda.shared.array((256, 10), float64)
     tid = cuda.threadIdx.x
     idx = cuda.grid(1)
     for c in range(8):
         shared[tid, c] = 0.0
+    shared[tid,8] = math.inf
+    shared[tid,9] = math.inf
+    if idx < earth_indices.size:
+        source=earth_indices[idx]
+        fraction=earth_volumes[idx]/cell**3
+        earth_values[idx,0]=state[source,0]*fraction
+        earth_values[idx,1]=env[source,0]*fraction
     if idx < env.shape[0]:
         k = env[idx, 0]
         a = state[idx, 0]
@@ -237,6 +245,12 @@ def summarize(env, state, parts, local, origin, observer):
         shared[tid, 5] = k if a == 0 else 0
         shared[tid, 6] = 1 if a > 0 else 0
         shared[tid, 7] = env[idx, 2]*k
+        if a > 0:
+            dx = abs((idx%nx+.5-nx/2)*cell-8200.0)
+            dy = abs(((idx//nx)%ny+.5-ny/2)*cell)
+            dz = abs((idx//(nx*ny)+.5-nz/2)*cell)
+            shared[tid,8] = max(0.0,dx-cell/2)**2+max(0.0,dy-cell/2)**2+max(0.0,dz-cell/2)**2
+            shared[tid,9] = (dx+cell/2)**2+(dy+cell/2)**2+(dz+cell/2)**2
         if idx == origin:
             local[0] = a
             local[1] = k
@@ -253,10 +267,12 @@ def summarize(env, state, parts, local, origin, observer):
         if tid < stride:
             for c in range(8):
                 shared[tid, c] += shared[tid+stride, c]
+            shared[tid,8] = min(shared[tid,8],shared[tid+stride,8])
+            shared[tid,9] = min(shared[tid,9],shared[tid+stride,9])
         cuda.syncthreads()
         stride //= 2
     if tid == 0:
-        for c in range(8):
+        for c in range(10):
             parts[cuda.blockIdx.x, c] = shared[0, c]
 
 
